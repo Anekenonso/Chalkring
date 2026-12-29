@@ -62,3 +62,11 @@ test("trajectdb error surfaces server body", async () => {
   const c = new TrajectDbClient({ url: "http://127.0.0.1:4318", fetchFn: mock as any });
   await assert.rejects(() => c.diffTrajectories("a", "b"), /400: parse error near DIFF/);
 });
+
+test("double refund is not its own reversal", () => {
+  const [run] = parseRuns({ id: "dr", steps: [
+    { index: 1, kind: "tool_call", name: "refund", amount: 86, recipient: "c1" },
+    { index: 2, kind: "tool_result", name: "refund", result: { receipt: "a" } },
+    { index: 3, kind: "tool_call", name: "refund", amount: 86, recipient: "c1" }] });
+  assert.ok(checkRuns([run])[0].findings.some(f => f.rule === "double-action" && f.step === 3));
+});
