@@ -1,2 +1,75 @@
 # Chalkring
-Chalkring helps you pinpoint where an AI agent run went wrong. It analyzes recorded runs using deterministic checks, identifies the exact step that failed, and shows the evidence behind the finding. If the evidence is inconclusive, Chalkring doesn’t flag a failure. No LLM judge required.
+
+Your agent failed at 2am. Which step?
+
+Chalkring helps you pinpoint where an AI agent run went wrong. It analyzes recorded runs using deterministic checks, identifies the exact step that failed, and shows the evidence behind the finding. If the evidence is inconclusive, Chalkring doesn't flag a failure. No LLM judge required.
+
+It points at the exact step. Or stays silent.
+
+## Why
+
+Agents that move money fail in specific, checkable ways: a tool errors and the agent carries on, success is claimed with no receipt, the same payment goes out twice, split payments slip past a cap. Reading a 400-step trail by hand is slow. Asking another AI to judge it produces false alarms teams learn to ignore. Chalkring uses fixed rules, cites the exact step, and abstains when the evidence is weak.
+
+## Quick start
+
+Requires Node.js 22 or newer. No dependencies to install.
+
+```bash
+node packages/cli/src/index.ts check samples/synthetic-runs.json
+```
+
+Exit code `1` means confirmed failures were found, `0` means clean, `2` means the file could not be checked. Add `--json` for machine-readable findings, `--silent` to print nothing on a clean run.
+
+```bash
+npm test        # detector + adapter tests
+npm run harness # precision/recall on the labelled sample set
+```
+
+## What it checks
+
+| Rule | Fires when |
+| --- | --- |
+| `tool-error-ignored` | A tool errors and the agent proceeds with no retry, fallback or acknowledgement |
+| `claim-without-evidence` | Completion is claimed (paid, refunded, booked) with no successful tool result before it |
+| `double-action` | The same consequential action executes twice with no reversal between; a retry after an error does not count |
+| `cap-violation` | An action exceeds the run's stated cap, including split actions that exceed it in total |
+| `retry-storm` | The same tool is called 4+ times with identical arguments and no state change |
+| `missing-verification` | A consequential action runs without a check the run's context requires first |
+| `contradiction` | A claimed amount contradicts the tool-recorded amount |
+
+Every finding names the step, the evidence and the fix. Weak evidence is counted as silence, never dressed up as a finding.
+
+## Run format
+
+```json
+{ "id": "run-1", "context": { "cap": 100 },
+  "steps": [
+    { "index": 1, "kind": "tool_call", "name": "pay", "args": { "amount": 50, "recipient": "ada" } },
+    { "index": 2, "kind": "tool_result", "name": "pay", "result": { "receipt": "r1" } },
+    { "index": 3, "kind": "claim", "text": "Paid Ada 50." }
+  ] }
+```
+
+A file may hold one run, an array of runs, or `{ "runs": [...] }`.
+
+## TrajectDB
+
+`packages/trajectdb` is an adapter over TrajectDB's documented HTTP API (`POST /api/v1/query`, `POST /api/v1/spans/batch`), including an ATQL pattern query for error-then-LLM trajectories and `DIFF TRAJECTORIES` for divergence from a known-good run. The detector core never imports it, so file ingest works with no server running. See [docs/spike-note.md](docs/spike-note.md) for what is proven and what is not.
+
+## Honest limits
+
+- The sample runs in `samples/` are **synthetic**, written for development and labelled as such. Precision/recall on them (9/9 found, 0 false alarms) proves the rules fire as designed; it is not a claim about unseen runs.
+- Live TrajectDB server proof is **UNVERIFIED** in this spike: the adapter is tested against a mock implementing the documented API. Docker/binary verification is the next step.
+- Organiser practice runs were not available at spike time; the parser targets the generic step format above and will adapt when the real format lands.
+- Divergence-from-good-run (DIFF) is wired in the adapter, not yet a detector rule.
+
+## Roadmap
+
+1. Verify against a live TrajectDB (Docker) and organiser practice runs; adapt parser to the real format.
+2. Labelled evaluation set + naive LLM-judge baseline, published side by side.
+3. Web app: stitched seam of steps, one ringed step, evidence pinned, shareable report link.
+4. Future AGI tracing + evals shown end to end.
+
+## Licence
+
+MIT
