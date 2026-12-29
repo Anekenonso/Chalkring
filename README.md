@@ -10,7 +10,7 @@ It points at the exact step. Or stays silent.
 
 **Live:** https://chalkring.vercel.app/ · **Full proof pack:** [docs/proof.md](docs/proof.md)
 
-![Chalkring live app](docs/proof/live-desktop.jpg)
+![Chalkring live app](docs/proof/live-desktop.svg)
 
 - CI green: https://github.com/Anekenonso/Chalkring/actions/runs/52587523199
 - TrajectDB live proof (real server, ingest + ATQL + DIFF): https://github.com/Anekenonso/Chalkring/actions/runs/52589193850
