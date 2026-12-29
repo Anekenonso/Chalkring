@@ -6,6 +6,11 @@ Local demo only: no TLS/API keys in this setup, loopback ports only.
 
 ## Preferred: GitHub Actions (no local install)
 
+Workflow files are prepared (`ci.yml`, `trajectdb-live.yml`) but the Muse
+GitHub App lacks workflow-file permission (403 on push), so they are not in
+the repo yet. Austin adds them under `.github/workflows/` (paste from the
+prepared copies) or grants the App workflow permission, then:
+
 Repo → Actions → **TrajectDB live proof** → Run workflow. It starts the
 upstream Docker image, waits for `/readyz`, then runs
 `node packages/trajectdb/live-smoke.ts` (ingest a sample run, ATQL
