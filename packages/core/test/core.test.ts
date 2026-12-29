@@ -28,10 +28,12 @@ test("trajectdb adapter speaks documented HTTP API (mock server)", async () => {
   const c = new TrajectDbClient({ url: "http://127.0.0.1:4318", fetchFn: mock as any });
   await c.errorThenLlm(5);
   await c.ingestRun(runs[0]);
+  await c.diffTrajectories("trace-a", "trace-b");
   assert.match(calls[0].url, /\/api\/v1\/query$/);
   assert.match(calls[0].body.sql, /TRAJECTORY 'TOOL\(ERROR\) >> LLM'/);
   assert.match(calls[1].url, /\/api\/v1\/spans\/batch$/);
   assert.equal(calls[1].body.spans.length, runs[0].steps.length);
+  assert.equal(calls[2].body.sql, "DIFF TRAJECTORIES 'trace-a' VS 'trace-b'");
 });
 
 test("adversarial clean runs stay silent (negation, future, idempotency, polling)", () => {
@@ -53,4 +55,10 @@ test("messages-format runs parse (OpenAI-style)", () => {
     { role: "assistant", content: "Paid Ada 50." }] });
   assert.equal(run.steps.length, 3);
   assert.equal(checkRuns([run])[0].findings.length, 0);
+});
+
+test("trajectdb error surfaces server body", async () => {
+  const mock = async () => ({ ok: false, status: 400, text: async () => "parse error near DIFF" }) as Response;
+  const c = new TrajectDbClient({ url: "http://127.0.0.1:4318", fetchFn: mock as any });
+  await assert.rejects(() => c.diffTrajectories("a", "b"), /400: parse error near DIFF/);
 });
