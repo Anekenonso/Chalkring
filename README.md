@@ -60,16 +60,25 @@ A file may hold one run, an array of runs, or `{ "runs": [...] }`.
 ## Honest limits
 
 - The sample runs in `samples/` are **synthetic**, written for development and labelled as such. Precision/recall on them (35 runs incl. adversarial near-misses — negated claims, idempotent retries, polling, failed-then-retried caps: 19/19 found, 0 false alarms, 1 uncertain silence) proves the rules fire as designed; it is not a claim about unseen runs.
-- Live TrajectDB server proof is **UNVERIFIED** in this spike: the adapter is tested against a mock implementing the documented API. Verification runs in CI: Actions → "TrajectDB live proof" starts the upstream Docker image (`ghcr.io/future-agi/trajectdb:v1.12.0`) and runs the live smoke; see [docs/trajectdb-live.md](docs/trajectdb-live.md). Until that run is green, live proof stays UNVERIFIED.
+- Live TrajectDB proof is **green**: GitHub Actions run 52589193850 (29 Dec 2026) ingested runs, ran an ATQL pattern query and `DIFF TRAJECTORIES ... VS ...` against the upstream Docker image (`ghcr.io/future-agi/trajectdb:v1.12.0`), ending `LIVE TRAJECTDB PROOF OK`. See [docs/trajectdb-live.md](docs/trajectdb-live.md).
 - Organiser practice runs were not available at spike time; the parser targets the generic step format above and will adapt when the real format lands.
 - Divergence-from-good-run (DIFF) is wired in the adapter, not yet a detector rule.
 
+## Measured
+
+On 35 synthetic labelled runs (19 labelled failures, adversarial
+near-misses included): Chalkring found **19/19 at the exact step with 0
+false alarms**; a naive keyword baseline standing in for an LLM judge
+scored precision 0.297 / recall 0.611 with **26 false alarms**. Synthetic
+set, labelled — not an unseen-run claim. Reproduce: `npm run harness`.
+Detail: [docs/measurement.md](docs/measurement.md).
+
 ## Roadmap
 
-1. Green the live TrajectDB CI proof; get organiser practice runs; adapt parser to the real format.
-2. Labelled evaluation set + naive LLM-judge baseline, published side by side.
-3. Web app: stitched seam of steps, one ringed step, evidence pinned, shareable report link.
-4. Future AGI tracing + evals shown end to end.
+1. Get organiser practice runs; adapt parser to the real format.
+2. Web app: stitched seam of steps, one ringed step, evidence pinned, shareable report link.
+3. Future AGI tracing + evals shown end to end.
+4. Divergence-from-good-run as a detector rule (DIFF is wired in the adapter).
 
 ## Licence
 

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { parseRuns, checkRuns } from "../../core/src/index.ts";
+import { baselineCheck } from "./baseline.ts";
 
 const runsFile = process.argv[2] ?? "samples/synthetic-runs.json";
 const labelsFile = process.argv[3] ?? "samples/labels.json";
@@ -19,11 +20,30 @@ for (const r of results) {
 }
 const precision = tp + fp ? tp / (tp + fp) : 1;
 const recall = tp + fn ? tp / (tp + fn) : 1;
+// Baseline scored at step level against the same labels: a flag counts
+// only if it lands on a labelled failure step.
+let bTp = 0, bFp = 0;
+const bFalse: string[] = [];
+for (const run of runs) {
+  const wantSteps = new Set((labels[run.id] ?? []).map(l => l.step));
+  for (const flag of baselineCheck(run))
+    wantSteps.has(flag.step) ? bTp++ : (bFp++, bFalse.push(`${run.id} step ${flag.step} (${flag.why})`));
+}
+const labelledSteps = new Set(Object.entries(labels).flatMap(([id, ls]) => ls.map(l => `${id}|${l.step}`))).size;
+const baseline = {
+  kind: "keyword heuristic standing in for a naive LLM judge (labelled; not a measured LLM, no API key)",
+  flaggedSteps: bTp + bFp, truePositives: bTp, falseAlarms: bFp,
+  missedLabelledSteps: labelledSteps - bTp,
+  precision: +(bTp + bFp ? bTp / (bTp + bFp) : 1).toFixed(3),
+  recall: +(labelledSteps ? bTp / labelledSteps : 1).toFixed(3),
+  falseAlarmList: bFalse,
+};
 console.log(JSON.stringify({
   runs: runs.length, labelledFailures: tp + fn, truePositives: tp,
   falseAlarms: fp, missed: fn,
   precision: +precision.toFixed(3), recall: +recall.toFixed(3),
   uncertainSilences: results.reduce((n, r) => n + r.uncertain, 0),
   perRule, falseAlarmList: falseAlarms, missedList: missed,
+  baseline,
   note: "Synthetic sample set incl. adversarial near-misses. Not organiser practice data; not an unseen-run claim.",
 }, null, 2));
