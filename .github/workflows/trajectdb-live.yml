@@ -1,0 +1,27 @@
+name: TrajectDB live proof
+# Manual trigger only: proves the adapter against a real TrajectDB server.
+# Image + serve flags from upstream README (future-agi/trajectdb, v1.12.0).
+on: workflow_dispatch
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Start TrajectDB (upstream Docker image)
+        run: |
+          docker run -d --name trajectdb \
+            -p 127.0.0.1:4318:4318 -p 127.0.0.1:8081:8081 \
+            ghcr.io/future-agi/trajectdb:v1.12.0 serve \
+            --data /tmp/trajectdb-data --bind 0.0.0.0:4318 \
+            --health-bind 0.0.0.0:8081 --allow-insecure-bind
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:4318/readyz && break || sleep 2
+          done
+          curl -fsS http://127.0.0.1:4318/readyz
+      - name: Live smoke — ingest a run, ATQL query, DIFF
+        run: node packages/trajectdb/live-smoke.ts
+      - name: Server logs on failure
+        if: failure()
+        run: docker logs trajectdb || true
