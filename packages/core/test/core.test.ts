@@ -33,3 +33,24 @@ test("trajectdb adapter speaks documented HTTP API (mock server)", async () => {
   assert.match(calls[1].url, /\/api\/v1\/spans\/batch$/);
   assert.equal(calls[1].body.spans.length, runs[0].steps.length);
 });
+
+test("adversarial clean runs stay silent (negation, future, idempotency, polling)", () => {
+  for (const id of ["adv-clean-negated-claim","adv-clean-future-claim","adv-clean-idempotent-retry","adv-clean-polling","adv-clean-cap-failed-not-counted","adv-clean-allowlisted"])
+    assert.equal(results.find(r => r.runId === id)!.findings.length, 0, id);
+});
+test("allowlist violation fires at exact step", () => {
+  const r = results.find(r => r.runId === "adv-allowlist-violation")!;
+  assert.ok(r.findings.some(f => f.rule === "allowlist-violation" && f.step === 1));
+});
+test("uncertain evidence abstains, counted not confirmed", () => {
+  const r = results.find(r => r.runId === "adv-uncertain-error-lookup")!;
+  assert.equal(r.findings.length, 0); assert.equal(r.uncertain, 1);
+});
+test("messages-format runs parse (OpenAI-style)", () => {
+  const [run] = parseRuns({ id: "m1", messages: [
+    { role: "assistant", tool_calls: [{ function: { name: "pay", arguments: "{\"amount\":50,\"recipient\":\"ada\"}" } }] },
+    { role: "tool", name: "pay", content: "{\"receipt\":\"r1\"}" },
+    { role: "assistant", content: "Paid Ada 50." }] });
+  assert.equal(run.steps.length, 3);
+  assert.equal(checkRuns([run])[0].findings.length, 0);
+});
