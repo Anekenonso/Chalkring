@@ -38,17 +38,6 @@ const SAMPLES = {
   },
 };
 
-const PICKS = [
-  { q: "Report sharing", why: "Share links encode the findings in the URL itself — no account, no server storage. A stored report needs a database and a privacy story.",
-    opts: ["URL-encoded report (shown)", "Stored report with short link", "Download-only report"] },
-  { q: "Upload analysis", why: "Your runs.json is analysed in your browser by the same core rules; nothing leaves the page.",
-    opts: ["Client-side only (shown)", "Server analysis", "Both, client default"] },
-  { q: "Baseline label", why: "The comparison baseline is a keyword heuristic standing in for a naive LLM judge, labelled as such — no API key, reproducible by anyone.",
-    opts: ["Labelled heuristic (shown)", "Real LLM judge run", "No baseline published"] },
-  { q: "Silence panel", why: "The clean state keeps its ink-navy panel from the mockup, so silence reads as a state, not an absence.",
-    opts: ["Ink panel (shown)", "Quiet linen card", "No panel"] },
-];
-
 function stepLabel(s) {
   return s.text || `${s.kind}${s.name ? " · " + s.name : ""}`;
 }
@@ -63,8 +52,6 @@ export default function Page() {
   const [paste, setPaste] = useState("");
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
-  const [pickState, setPickState] = useState(PICKS.map(() => 0));
-  const [copyStatus, setCopyStatus] = useState("");
   const seamRef = useRef(null);
   const ringRef = useRef(null);
 
@@ -253,30 +240,6 @@ export default function Page() {
         </div>
       </section>
 
-      <section className="block" id="picks">
-        <h2>Your picks, Austin.</h2>
-        <p className="sub">Decisions made where the lock left room. Tap the option you prefer, then copy your picks and paste them back.</p>
-        {PICKS.map((p, i) => (
-          <div className="pick" key={p.q}>
-            <h3>{p.q}</h3><p>{p.why}</p>
-            <div className="opts" role="group" aria-label={p.q}>
-              {p.opts.map((o, j) => (
-                <button key={o} type="button" aria-pressed={pickState[i] === j}
-                  onClick={() => { const n = [...pickState]; n[i] = j; setPickState(n); setCopyStatus(""); }}>{o}</button>
-              ))}
-            </div>
-          </div>
-        ))}
-        <div className="copy-row">
-          <button type="button" className="copy-btn" onClick={() => {
-            const text = "Chalkring Phase 3-5 — my picks:\n" + PICKS.map((p, i) => `- ${p.q}: ${p.opts[pickState[i]]}`).join("\n");
-            navigator.clipboard?.writeText(text).then(
-              () => setCopyStatus("Copied — paste it back and I’ll build to it."),
-              () => setCopyStatus(text));
-          }}>Copy my picks</button>
-          <span className="copy-status" role="status">{copyStatus}</span>
-        </div>
-      </section>
 
       <footer><div className="stitch">
         <span className="wordmark">Chalkr<span className="idot">ı</span>ng</span>
