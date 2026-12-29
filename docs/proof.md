@@ -6,11 +6,11 @@ Everything on this page is checkable in under a minute. No account, no funds.
 
 **https://chalkring.vercel.app/** — switch the sample runs, watch the ring move to the exact torn step, upload or paste your own `runs.json` (analysed in your browser, nothing uploaded), copy a shareable report link.
 
-![Live app, desktop](proof/live-desktop.jpg)
+![Live app, desktop](proof/live-desktop.svg)
 
-![Live app, mobile](proof/live-mobile.jpg)
+![Live app, mobile](proof/live-mobile.svg)
 
-![Shareable report view](proof/report-view.jpg)
+![Shareable report view](proof/report-view.svg)
 
 Screenshots captured 29 Dec 2026 from the deployed build at chalkring.vercel.app.
 
@@ -19,7 +19,7 @@ Screenshots captured 29 Dec 2026 from the deployed build at chalkring.vercel.app
 - **CI:** https://github.com/Anekenonso/Chalkring/actions/runs/52587523199 — tests and harness green on GitHub's runner.
 - **TrajectDB live proof:** https://github.com/Anekenonso/Chalkring/actions/runs/52589193850 — real TrajectDB server (upstream Docker image `ghcr.io/future-agi/trajectdb:v1.12.0`): ingest both runs, ATQL query, `DIFF TRAJECTORIES ... VS ...` returning divergence data, ending `LIVE TRAJECTDB PROOF OK`.
 
-![Actions status, rendered from the GitHub API](proof/actions-green.jpg)
+![Actions status, rendered from the GitHub API](proof/actions-green.svg)
 
 ## Measured, not claimed
 
