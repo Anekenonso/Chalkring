@@ -6,6 +6,16 @@ Chalkring helps you pinpoint where an AI agent run went wrong. It analyzes recor
 
 It points at the exact step. Or stays silent.
 
+## Proof it works
+
+**Live:** https://chalkring.vercel.app/ · **Full proof pack:** [docs/proof.md](docs/proof.md)
+
+![Chalkring live app](docs/proof/live-desktop.jpg)
+
+- CI green: https://github.com/Anekenonso/Chalkring/actions/runs/52587523199
+- TrajectDB live proof (real server, ingest + ATQL + DIFF): https://github.com/Anekenonso/Chalkring/actions/runs/52589193850
+- Measured on 35 synthetic labelled runs: **19/19 failures at the exact step, 0 false alarms**; naive baseline 26 false alarms on the same set. Reproduce: `npm run harness`.
+
 ## Why
 
 Agents that move money fail in specific, checkable ways: a tool errors and the agent carries on, success is claimed with no receipt, the same payment goes out twice, split payments slip past a cap. Reading a 400-step trail by hand is slow. Asking another AI to judge it produces false alarms teams learn to ignore. Chalkring uses fixed rules, cites the exact step, and abstains when the evidence is weak.
