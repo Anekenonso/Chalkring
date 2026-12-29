@@ -9,6 +9,7 @@ const client = new TrajectDbClient();
 const runs = parseRuns(JSON.parse(readFileSync("samples/synthetic-runs.json", "utf8")));
 const run = runs[0];
 console.log("ingest", run.id, JSON.stringify(await client.ingestRun(run)).slice(0, 500));
+console.log("ingest", runs[1].id, JSON.stringify(await client.ingestRun(runs[1])).slice(0, 500));
 console.log("atql errorThenLlm", JSON.stringify(await client.errorThenLlm(5)).slice(0, 500));
 console.log("diff", JSON.stringify(await client.diffTrajectories(run.id, runs[1].id)).slice(0, 500));
 console.log("LIVE TRAJECTDB PROOF OK");

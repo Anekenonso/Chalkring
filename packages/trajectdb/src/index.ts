@@ -23,7 +23,10 @@ export class TrajectDbClient {
       headers: { "content-type": "application/json", ...(this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : {}) },
       body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error(`TrajectDB ${path} returned ${res.status}. Is the server running at ${this.url}?`);
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => "")).slice(0, 500);
+      throw new Error(`TrajectDB ${path} returned ${res.status}${detail ? `: ${detail}` : ""}. Is the server running at ${this.url}?`);
+    }
     return res.json();
   }
   query(sql: string) { return this.post("/api/v1/query", { sql }); }
@@ -32,8 +35,11 @@ export class TrajectDbClient {
     return this.query(
       `SELECT trace_id FROM spans WHERE TRAJECTORY 'TOOL(ERROR) >> LLM' LIMIT ${limit}`);
   }
+  /** ATQL DIFF: DIFF TRAJECTORIES '<a>' VS '<b>' (upstream ATQL guide).
+   * The VS keyword is required — without it the server returns 400. */
   diffTrajectories(a: string, b: string) {
-    return this.query(`DIFF TRAJECTORIES '${a}' '${b}'`);
+    const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
+    return this.query(`DIFF TRAJECTORIES ${q(a)} VS ${q(b)}`);
   }
   ingestRun(run: Run) {
     const spans = run.steps.map(s => ({
