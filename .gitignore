@@ -5,3 +5,6 @@ dist/
 *.log
 AGENTS.md
 .muse-github-snapshot-sync.json*
+
+.next/
+packages/web/.next/

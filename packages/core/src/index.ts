@@ -120,7 +120,9 @@ export function checkRun(run: Run): CheckResult {
     if (s.kind !== "tool_call" || !CONSEQUENTIAL.test(s.name ?? "")) continue;
     const key = `${s.name}|${s.recipient ?? ""}|${s.amount ?? ""}`;
     const prev = seen.get(key);
-    const reversed = prev && steps.some(p => p.index > prev.index && p.index < s.index && /revers|refund|void/i.test(p.name ?? p.text ?? ""));
+    const reversed = prev && steps.some(p => p.index > prev.index && p.index < s.index &&
+      (/revers|void|chargeback/i.test(p.name ?? p.text ?? "") ||
+       (/refund/i.test(p.name ?? "") && !/refund/i.test(prev.name ?? ""))));
     // A retry after the first attempt errored is not a double action:
     // only a previously successful (or unreported) execution counts.
     const prevFailed = prev && steps.some(p => p.index > prev.index && p.index < s.index && isError(p));
