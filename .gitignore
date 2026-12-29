@@ -1,6 +1,7 @@
 node_modules/
+dist/
 .env
 .env.*
-AGENTS.md
 *.log
+AGENTS.md
 .muse-github-snapshot-sync.json*
