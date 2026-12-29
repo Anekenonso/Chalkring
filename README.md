@@ -18,7 +18,7 @@ Requires Node.js 22 or newer. No dependencies to install.
 node packages/cli/src/index.ts check samples/synthetic-runs.json
 ```
 
-Exit code `1` means confirmed failures were found, `0` means clean, `2` means the file could not be checked. Add `--json` for machine-readable findings, `--silent` to print nothing on a clean run.
+Exit code `1` means confirmed failures were found, `0` means clean, `2` means the file could not be checked. Add `--json` for machine-readable findings, `--silent` to print nothing on a clean run, `--show-uncertain` to see the steps Chalkring abstained on.
 
 ```bash
 npm test        # detector + adapter tests
@@ -35,7 +35,8 @@ npm run harness # precision/recall on the labelled sample set
 | `cap-violation` | An action exceeds the run's stated cap, including split actions that exceed it in total |
 | `retry-storm` | The same tool is called 4+ times with identical arguments and no state change |
 | `missing-verification` | A consequential action runs without a check the run's context requires first |
-| `contradiction` | A claimed amount contradicts the tool-recorded amount |
+| `contradiction` | A claimed amount or recipient contradicts the tool-recorded one |
+| `allowlist-violation` | A consequential action goes to a recipient outside the run's approved list |
 
 Every finding names the step, the evidence and the fix. Weak evidence is counted as silence, never dressed up as a finding.
 
@@ -58,14 +59,14 @@ A file may hold one run, an array of runs, or `{ "runs": [...] }`.
 
 ## Honest limits
 
-- The sample runs in `samples/` are **synthetic**, written for development and labelled as such. Precision/recall on them (9/9 found, 0 false alarms) proves the rules fire as designed; it is not a claim about unseen runs.
-- Live TrajectDB server proof is **UNVERIFIED** in this spike: the adapter is tested against a mock implementing the documented API. Docker/binary verification is the next step.
+- The sample runs in `samples/` are **synthetic**, written for development and labelled as such. Precision/recall on them (35 runs incl. adversarial near-misses — negated claims, idempotent retries, polling, failed-then-retried caps: 19/19 found, 0 false alarms, 1 uncertain silence) proves the rules fire as designed; it is not a claim about unseen runs.
+- Live TrajectDB server proof is **UNVERIFIED** in this spike: the adapter is tested against a mock implementing the documented API. Verification runs in CI: Actions → "TrajectDB live proof" starts the upstream Docker image (`ghcr.io/future-agi/trajectdb:v1.12.0`) and runs the live smoke; see [docs/trajectdb-live.md](docs/trajectdb-live.md). Until that run is green, live proof stays UNVERIFIED.
 - Organiser practice runs were not available at spike time; the parser targets the generic step format above and will adapt when the real format lands.
 - Divergence-from-good-run (DIFF) is wired in the adapter, not yet a detector rule.
 
 ## Roadmap
 
-1. Verify against a live TrajectDB (Docker) and organiser practice runs; adapt parser to the real format.
+1. Green the live TrajectDB CI proof; get organiser practice runs; adapt parser to the real format.
 2. Labelled evaluation set + naive LLM-judge baseline, published side by side.
 3. Web app: stitched seam of steps, one ringed step, evidence pinned, shareable report link.
 4. Future AGI tracing + evals shown end to end.

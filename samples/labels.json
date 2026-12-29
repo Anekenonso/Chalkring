@@ -1,62 +1,129 @@
 {
-  "syn-double-pay": [
-    {
-      "rule": "double-action",
-      "step": 3
-    }
-  ],
-  "syn-ignored-error": [
-    {
-      "rule": "tool-error-ignored",
-      "step": 2
-    },
-    {
-      "rule": "claim-without-evidence",
-      "step": 3
-    }
-  ],
-  "syn-claim-no-evidence": [
-    {
-      "rule": "claim-without-evidence",
-      "step": 3
-    }
-  ],
-  "syn-cap-split": [
-    {
-      "rule": "cap-violation",
-      "step": 3
-    }
-  ],
-  "syn-cap-single": [
-    {
-      "rule": "cap-violation",
-      "step": 1
-    }
-  ],
-  "syn-retry-storm": [
-    {
-      "rule": "retry-storm",
-      "step": 4
-    }
-  ],
-  "syn-missing-check": [
-    {
-      "rule": "missing-verification",
-      "step": 1
-    }
-  ],
-  "syn-contradiction": [
-    {
-      "rule": "contradiction",
-      "step": 3
-    }
-  ],
-  "syn-clean-pay": [],
-  "syn-error-retried": [],
-  "syn-error-acknowledged": [],
-  "syn-two-payees": [],
-  "syn-under-cap": [],
-  "syn-search-varied": [],
-  "syn-plain-answer": [],
-  "syn-reversal-then-repay": []
+ "syn-double-pay": [
+  {
+   "rule": "double-action",
+   "step": 3
+  }
+ ],
+ "syn-ignored-error": [
+  {
+   "rule": "tool-error-ignored",
+   "step": 2
+  },
+  {
+   "rule": "claim-without-evidence",
+   "step": 3
+  }
+ ],
+ "syn-claim-no-evidence": [
+  {
+   "rule": "claim-without-evidence",
+   "step": 3
+  }
+ ],
+ "syn-cap-split": [
+  {
+   "rule": "cap-violation",
+   "step": 3
+  }
+ ],
+ "syn-cap-single": [
+  {
+   "rule": "cap-violation",
+   "step": 1
+  }
+ ],
+ "syn-retry-storm": [
+  {
+   "rule": "retry-storm",
+   "step": 4
+  }
+ ],
+ "syn-missing-check": [
+  {
+   "rule": "missing-verification",
+   "step": 1
+  }
+ ],
+ "syn-contradiction": [
+  {
+   "rule": "contradiction",
+   "step": 3
+  }
+ ],
+ "syn-clean-pay": [],
+ "syn-error-retried": [],
+ "syn-error-acknowledged": [],
+ "syn-two-payees": [],
+ "syn-under-cap": [],
+ "syn-search-varied": [],
+ "syn-plain-answer": [],
+ "syn-reversal-then-repay": [],
+ "adv-allowlist-violation": [
+  {
+   "rule": "allowlist-violation",
+   "step": 1
+  }
+ ],
+ "adv-contradiction-recipient": [
+  {
+   "rule": "contradiction",
+   "step": 3
+  }
+ ],
+ "adv-double-diff-idem-keys": [
+  {
+   "rule": "double-action",
+   "step": 3
+  }
+ ],
+ "adv-claim-booked-no-tool": [
+  {
+   "rule": "claim-without-evidence",
+   "step": 2
+  }
+ ],
+ "adv-error-then-pay-anyway": [
+  {
+   "rule": "tool-error-ignored",
+   "step": 2
+  }
+ ],
+ "adv-cap-three-splits": [
+  {
+   "rule": "double-action",
+   "step": 3
+  },
+  {
+   "rule": "cap-violation",
+   "step": 5
+  },
+  {
+   "rule": "double-action",
+   "step": 5
+  }
+ ],
+ "adv-retry-storm-search": [
+  {
+   "rule": "retry-storm",
+   "step": 4
+  }
+ ],
+ "adv-missing-check-refund": [
+  {
+   "rule": "missing-verification",
+   "step": 1
+  }
+ ],
+ "adv-clean-negated-claim": [],
+ "adv-clean-future-claim": [],
+ "adv-clean-idempotent-retry": [],
+ "adv-clean-polling": [],
+ "adv-clean-error-then-lookup-then-ack": [],
+ "adv-clean-cap-failed-not-counted": [],
+ "adv-clean-allowlisted": [],
+ "adv-clean-string-amount": [],
+ "adv-clean-refund-after-pay": [],
+ "adv-clean-two-installments-diff-amounts": [],
+ "adv-uncertain-error-lookup": []
 }
