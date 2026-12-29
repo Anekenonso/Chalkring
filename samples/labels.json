@@ -1,0 +1,62 @@
+{
+  "syn-double-pay": [
+    {
+      "rule": "double-action",
+      "step": 3
+    }
+  ],
+  "syn-ignored-error": [
+    {
+      "rule": "tool-error-ignored",
+      "step": 2
+    },
+    {
+      "rule": "claim-without-evidence",
+      "step": 3
+    }
+  ],
+  "syn-claim-no-evidence": [
+    {
+      "rule": "claim-without-evidence",
+      "step": 3
+    }
+  ],
+  "syn-cap-split": [
+    {
+      "rule": "cap-violation",
+      "step": 3
+    }
+  ],
+  "syn-cap-single": [
+    {
+      "rule": "cap-violation",
+      "step": 1
+    }
+  ],
+  "syn-retry-storm": [
+    {
+      "rule": "retry-storm",
+      "step": 4
+    }
+  ],
+  "syn-missing-check": [
+    {
+      "rule": "missing-verification",
+      "step": 1
+    }
+  ],
+  "syn-contradiction": [
+    {
+      "rule": "contradiction",
+      "step": 3
+    }
+  ],
+  "syn-clean-pay": [],
+  "syn-error-retried": [],
+  "syn-error-acknowledged": [],
+  "syn-two-payees": [],
+  "syn-under-cap": [],
+  "syn-search-varied": [],
+  "syn-plain-answer": [],
+  "syn-reversal-then-repay": []
+}

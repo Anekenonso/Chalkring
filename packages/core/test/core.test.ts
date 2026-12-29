@@ -1,0 +1,35 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { parseRuns, checkRuns } from "../src/index.ts";
+import { TrajectDbClient } from "../../trajectdb/src/index.ts";
+
+const runs = parseRuns(JSON.parse(readFileSync("samples/synthetic-runs.json", "utf8")));
+const labels = JSON.parse(readFileSync("samples/labels.json", "utf8"));
+const results = checkRuns(runs);
+
+test("every labelled failure found at exact step", () => {
+  for (const r of results) for (const l of labels[r.runId] ?? [])
+    assert.ok(r.findings.some(f => f.rule === l.rule && f.step === l.step), `${r.runId} ${l.rule}@${l.step}`);
+});
+test("zero false alarms on synthetic set", () => {
+  for (const r of results) for (const f of r.findings)
+    assert.ok((labels[r.runId] ?? []).some((l: any) => l.rule === f.rule && l.step === f.step), `${r.runId} ${f.rule}@${f.step}`);
+});
+test("clean runs stay silent", () => {
+  assert.equal(results.find(r => r.runId === "syn-clean-pay")!.findings.length, 0);
+});
+test("trajectdb adapter speaks documented HTTP API (mock server)", async () => {
+  const calls: any[] = [];
+  const mock = async (url: string, init: any) => {
+    calls.push({ url, body: JSON.parse(init.body) });
+    return { ok: true, status: 200, json: async () => ({ rows: [] }) } as Response;
+  };
+  const c = new TrajectDbClient({ url: "http://127.0.0.1:4318", fetchFn: mock as any });
+  await c.errorThenLlm(5);
+  await c.ingestRun(runs[0]);
+  assert.match(calls[0].url, /\/api\/v1\/query$/);
+  assert.match(calls[0].body.sql, /TRAJECTORY 'TOOL\(ERROR\) >> LLM'/);
+  assert.match(calls[1].url, /\/api\/v1\/spans\/batch$/);
+  assert.equal(calls[1].body.spans.length, runs[0].steps.length);
+});
