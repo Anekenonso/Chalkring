@@ -111,7 +111,7 @@ export default function Page() {
     <div className="wrap">
       <header className="top">
         <div className="wordmark" aria-label="Chalkring">Chalkr<span className="idot">ı</span>ng</div>
-        <span className="mock-pill">Sample runs labelled · your file stays in your browser</span>
+        <span className="meta-note">Sample runs labelled · browser-only</span>
         <nav aria-label="Sections">
           <a className="nav-live" href="/live">Run it live</a><a href="#seam">The seam</a><a href="#report">Report</a><a href="#silence">Silence</a><a href="#cli">CLI</a><a href="#check">Check yours</a>
         </nav>
@@ -123,14 +123,13 @@ export default function Page() {
           <p className="lede">Not a dashboard. Not another model grading the first one. Chalkring reads the run, checks it against hard rules, and <strong>circles the exact step where it tore</strong> — with the evidence pinned beside it.</p>
           <p className="tagline">“It points at the exact step. Or stays silent.”</p>
           <div className="hero-cta">
-            <a className="btn btn-live" href="/live">Run it live →</a>
+            <a className="btn btn-live" href="/live">Run it live</a>
             <a className="btn ghost" href="#check">Check your own run</a>
           </div>
-          <p className="paths-line">Three ways to test it: run the live generator, load real Future AGI traces (both on the live page), or upload/paste your own run below.</p>
           <div className="state-note" role="status">
             <span className="dot" aria-hidden="true"></span>
             <p>
-              <b>{clean ? "All quiet. I checked, so you don’t have to." : "I found it, and I can prove it."}</b>
+              <b>{clean ? "All quiet — I checked, so you don’t have to" : "I found it, and I can prove it"}</b>
               <span>{clean
                 ? `Checked ${run.steps.length} steps. Nothing tore${result.uncertain ? `, and I stayed silent on ${result.uncertain} uncertain step${result.uncertain > 1 ? "s" : ""}` : ""}. That silence is the product working.`
                 : `${result.findings.length} confirmed failure${result.findings.length > 1 ? "s" : ""}, ringed at step ${String(torn).padStart(2, "0")}. Switch runs and watch me work.`}</span>
@@ -152,7 +151,7 @@ export default function Page() {
           <div className="panel-head">
             <span className="run-id">{run.id}</span>
             <span className="run-meta">{active.meta} · {run.steps.length} steps</span>
-            <span className={`verdict-chip${clean ? " clean" : ""}`}>{clean ? "SILENT — NOTHING TO FLAG" : "CONFIRMED FAILURE"}</span>
+            <span className={`verdict-chip${clean ? " clean" : ""}`}>{clean ? "Silent — nothing to flag" : "Confirmed failure"}</span>
           </div>
           <div className="seam-zone">
             <div className="seam" ref={seamRef}>
@@ -173,7 +172,7 @@ export default function Page() {
             <p className="plain">{clean
               ? <><b>Nothing to flag.</b> A clean run earns silence, not a notification.</>
               : <><b>{result.findings[0].title}.</b> One ring, one fix: {result.findings[0].fix}</>}</p>
-            <div className="row" style={{ display: "flex", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
+            <div className="row" style={{ display: "flex", gap: 12, marginTop: 16, flexWrap: "wrap" }}>
               <button type="button" className="btn" onClick={shareReport}>Copy shareable report link</button>
             </div>
             {note && <p className="plain" role="status">{note}</p>}
@@ -182,7 +181,7 @@ export default function Page() {
       </div>
 
       <section className="block">
-        <h2>Rules, not vibes.</h2>
+        <h2>Rules, not vibes</h2>
         <p className="sub">Every flag comes from a deterministic check you can read, dispute, and re-run. If the evidence is not hard enough, Chalkring says nothing at all.</p>
         <div className="grid three">
           <div className="card"><h3>Hard rules only</h3><p>Same payment twice. A tool error stepped over. A cap slipped past in slices. Checks with a right answer — never a model’s opinion of another model.</p><p className="mono-line">8 rules · exact step · evidence cited</p></div>
@@ -192,7 +191,7 @@ export default function Page() {
       </section>
 
       <section className="block" id="report">
-        <h2>The report is the product.</h2>
+        <h2>The report is the product</h2>
         <p className="sub">One shareable link per investigation. Open it and see the verdict, the ringed step, and the evidence — no login, no dashboard tour.</p>
         <div className="card report">
           <div className="report-head"><h3>Measured on the labelled sample set</h3><span className="share">synthetic runs · labelled · reproducible</span></div>
@@ -218,7 +217,7 @@ export default function Page() {
       </section>
 
       <section className="block" id="cli">
-        <h2>Same engine, in your pipeline.</h2>
+        <h2>Same engine, in your pipeline</h2>
         <p className="sub">The web report sells it; the CLI keeps it. Silent on clean runs, non-zero exit on a confirmed failure — so CI can hold the line while the team sleeps.</p>
         <div className="term">
           <div className="term-head"><i></i><i></i><i></i><span>terminal — chalkring check</span></div>
@@ -227,7 +226,7 @@ export default function Page() {
       </section>
 
       <section className="block" id="check">
-        <h2>Check your own run.</h2>
+        <h2>Check your own run</h2>
         <p className="sub">Drop a runs.json or paste it below. It is analysed in your browser by the same core rules — nothing is uploaded.</p>
         <div className="upload">
           <textarea value={paste} onChange={e => setPaste(e.target.value)}

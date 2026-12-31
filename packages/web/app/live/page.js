@@ -53,38 +53,41 @@ export default function LivePage() {
     <div className="wrap">
       <header className="top">
         <div className="wordmark" aria-label="Chalkring">Chalkr<span className="idot">ı</span>ng</div>
-        <span className="mock-pill">Generated live in your browser — real execution, not a recording</span>
+        <span className="meta-note">Generated live in your browser — real execution</span>
+        <nav aria-label="Navigation">
+          <a href="/">Back to Chalkring</a>
+        </nav>
       </header>
       <section className="block">
-        <h1>Watch an agent run. Catch the tear live.</h1>
+        <h1>Watch an agent run, catch the tear live</h1>
         <p className="sub">This demo agent executes tool calls against a real in-memory ledger, step by step.
         Chalkring checks the growing run after every step. Change the seed, amount or cap — unseen
         parameters, same hard rules. Nothing here is pre-recorded.</p>
-        <div className="row" style={{ display: "flex", gap: 10, flexWrap: "wrap", margin: "16px 0" }}>
+        <div className="live-controls">
           <label>Seed <input value={seed} onChange={e => setSeed(e.target.value)} size={8} /></label>
-          <label>Amount $ <input type="number" value={amount} onChange={e => setAmount(e.target.value)} style={{ width: 80 }} /></label>
-          <label>Cap $ <input type="number" value={cap} onChange={e => setCap(e.target.value)} style={{ width: 80 }} /></label>
+          <label>Amount $ <input type="number" value={amount} onChange={e => setAmount(e.target.value)} style={{ width: 88 }} /></label>
+          <label>Cap $ <input type="number" value={cap} onChange={e => setCap(e.target.value)} style={{ width: 88 }} /></label>
           <label>Scenario <select value={scenario} onChange={e => setScenario(e.target.value)}>
             {SCENARIOS.map(s => <option key={s} value={s}>{s}</option>)}
           </select></label>
           <button type="button" className="btn" onClick={start} disabled={running}>
             {running ? "Agent running…" : done ? "Run it again" : "Run the agent live"}
           </button>
-          <button type="button" className="btn" onClick={seedTrace}>Send a traced run to Future AGI</button>
-          <button type="button" className="btn" onClick={loadTraces}>Load my Future AGI traces</button>
+          <button type="button" className="btn ghost" onClick={seedTrace}>Send a traced run to Future AGI</button>
+          <button type="button" className="btn ghost" onClick={loadTraces}>Load my Future AGI traces</button>
         </div>
         {traceMsg && <p className="plain" role="status">{traceMsg}</p>}
-        <div className="state-note" role="status"><span className="dot" aria-hidden="true"></span>
-          <p><b>{running ? "Agent is working — I am checking every step." :
-            done ? (result.findings.length ? "I found it, and I can prove it." : "All quiet. I checked, so you don’t have to.") :
-            "Ready when you are."}</b>
+        <div className={`state-note${running ? " is-live" : ""}`} role="status"><span className="dot" aria-hidden="true"></span>
+          <p><b>{running ? "Agent is working — checking every step" :
+            done ? (result.findings.length ? "I found it, and I can prove it" : "All quiet — I checked, so you don’t have to") :
+            "Ready when you are"}</b>
           <span>{steps.length ? `${steps.length} steps executed so far.` : "Press run and watch the seam form."}</span></p>
         </div>
         <div className="panel" aria-live="polite" style={{ marginTop: 16 }}>
           <div className="panel-head">
             <span className="run-id">live-{seed} · refund-agent</span>
             <span className={`verdict-chip${result.findings.length ? "" : " clean"}`}>
-              {running ? "CHECKING…" : result.findings.length ? "CONFIRMED FAILURE" : done ? "SILENT — NOTHING TO FLAG" : "WAITING"}
+              {running ? "Checking…" : result.findings.length ? "Confirmed failure" : done ? "Silent — nothing to flag" : "Waiting"}
             </span>
           </div>
           <div className="seam">

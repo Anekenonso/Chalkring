@@ -10,7 +10,7 @@ function Report() {
   } catch { data = null; }
   if (!data) return (
     <div className="wrap"><section className="block">
-      <h2>This report link is incomplete.</h2>
+      <h2>This report link is incomplete</h2>
       <p className="sub">Ask whoever sent it to copy a fresh link from Chalkring, or <a href="/">check a run yourself</a>.</p>
     </section></div>
   );
@@ -19,11 +19,11 @@ function Report() {
     <div className="wrap">
       <header className="top">
         <div className="wordmark">Chalkr<span className="idot">ı</span>ng</div>
-        <span className="mock-pill">Shared report</span>
+        <span className="meta-note">Shared report</span>
         <nav><a href="/">Check a run</a></nav>
       </header>
       <section className="block">
-        <h2>{clean ? "Nothing tore on this run." : "Here is where it tore."}</h2>
+        <h2>{clean ? "Nothing tore on this run" : "Here is where it tore"}</h2>
         <p className="sub">{data.runId} · {data.steps} steps checked
           {data.uncertain ? ` · stayed silent on ${data.uncertain} uncertain step${data.uncertain > 1 ? "s" : ""}` : ""}.</p>
         <div className="card report"><div className="report-body">
