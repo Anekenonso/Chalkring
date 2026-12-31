@@ -47,13 +47,13 @@ export default function LivePage() {
       // Ring hugs the step text (right of the step number), not the panel.
       const zone = ring.offsetParent.getBoundingClientRect();
       const what = step.querySelector(".what").getBoundingClientRect();
-      const pad = 14;
+      const pad = what.width < 260 ? 26 : 22; // glyph clearance: arc insets at title/subline height; wrapped mobile steps need more
       const left = Math.max(4, what.left - zone.left - pad);
       const width = Math.min(what.width + pad * 2, zone.width - left - 6);
       ring.style.left = left + "px";
       ring.style.width = width + "px";
-      ring.style.top = step.offsetTop + seam.offsetTop - 4 + "px";
-      ring.style.height = step.offsetHeight + 8 + "px";
+      ring.style.top = step.offsetTop + seam.offsetTop - 7 + "px";
+      ring.style.height = step.offsetHeight + 14 + "px";
       ring.classList.add("on");
     };
     place(); // synchronous in layout effect: ring visible on first paint
