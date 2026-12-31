@@ -9,20 +9,31 @@ error, cap breach in slices, or auto (seeded). Generated live, labelled
 as generated; not organiser practice data, not a recording.
 
 ## Future AGI platform traces
-Server route `/api/futureagi` reads the Public Observe API
-(`https://api.futureagi.com/tracer/public/v1/`, docs:
-https://docs.futureagi.com/docs/api/observe-public) with
-`X-Api-Key` / `X-Secret-Key` headers. Keys live only in environment
+Server route `/api/futureagi` uses the standard Observe endpoints
+(`GET /tracer/project/`, `GET /tracer/observation-span/list_spans_observe/`)
+with `X-Api-Key` / `X-Secret-Key`. Keys live only in environment
 variables — never in this repo or the browser.
 
-Austin's one-time step:
-1. app.futureagi.com → Keys → Add API Key; copy API key + secret key.
-2. Vercel project → Settings → Environment Variables: add
-   `FI_API_KEY`, `FI_SECRET_KEY` (Production). Optional `FI_PROJECT_ID`.
-3. Redeploy. Open `/live` → "Load my Future AGI traces".
+Why not the documented Public Observe API? Checked 2026-12-31:
+`GET https://api.futureagi.com/tracer/public/v1/projects/` answers 404
+(HTML) even unauthenticated — that URLconf is not mounted on cloud,
+despite docs.futureagi.com/docs/api/observe-public. The standard
+`/tracer/*` endpoints answer 401 unauthenticated, so they exist.
+404 there was a route problem, never a keys problem.
 
-Without keys the button explains exactly that, in plain language, and
-the live generator still works. Status until keys are set: UNVERIFIED.
+Austin's steps (keys already in Vercel):
+1. Merge the traces-route fix PR; Vercel redeploys automatically.
+2. Open `/live` → "Send a traced run to Future AGI". This posts one
+   OTLP trace (double-refund demo) to `/tracer/v1/traces`;
+   `project_name=chalkring-live` on the resource auto-creates the
+   Observe project. No dashboard project setup needed.
+3. Wait a few seconds → "Load my Future AGI traces". Spans load and
+   Chalkring checks them below.
+4. In Future AGI dashboard → Observe → Tracing → `chalkring-live`
+   for screenshots.
+
+Status: UNVERIFIED until a live 200 after merge. Mock-tested:
+project discovery, span grouping/order, seed payload, 401 message.
 
 ## Screenshot checklist (+10 tracing/evals)
 - [ ] Future AGI Observe: project trace list with Chalkring runs
