@@ -1,7 +1,22 @@
 "use client";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { parseRuns, checkRun } from "../../../core/src/index.ts";
 import { executeRun, planRun, SCENARIOS } from "./generator.js";
+
+const HUMAN = {
+  "orders.get": "Look up the order",
+  "account.get": "Ask the account API",
+  refund: "Issue refund",
+  claim_done: "Claim done — refund paid",
+};
+function title(s) {
+  if (s.text && !/^(orders\.get|account\.get|refund|claim_done)(\s|\$|$)/.test(s.text)) return s.text;
+  const base = HUMAN[s.name] || s.name || s.kind;
+  return s.amount != null ? `${base} $${Number(s.amount).toFixed(2)}` : base;
+}
+function sub(s) {
+  return [s.name, s.kind, s.recipient, s.error].filter(Boolean).join(" · ");
+}
 
 export default function LivePage() {
   const [seed, setSeed] = useState("8841");
@@ -11,16 +26,37 @@ export default function LivePage() {
   const [steps, setSteps] = useState([]);
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(false);
+  const [source, setSource] = useState(null); // {type:"live"|"trace", id}
   const [traceMsg, setTraceMsg] = useState("");
   const runRef = useRef(0);
+  const seamRef = useRef(null);
+  const ringRef = useRef(null);
 
-  const run = steps.length ? parseRuns({ id: `live-${seed}`, steps, cap: Number(cap) })[0] : null;
+  const run = steps.length ? parseRuns({ id: source?.id || `live-${seed}`, steps, cap: Number(cap) })[0] : null;
   const result = run ? checkRun(run) : { findings: [], uncertain: 0 };
   const torn = result.findings[0]?.step ?? -1;
 
+  // Signature ring, same as homepage: circles the exact torn step.
+  useLayoutEffect(() => {
+    const place = () => {
+      const seam = seamRef.current, ring = ringRef.current;
+      if (!seam || !ring) return;
+      const idx = steps.findIndex(s => s.index === torn);
+      if (idx < 0 || !seam.children[idx]) { ring.classList.remove("on"); return; }
+      const step = seam.children[idx];
+      ring.style.top = step.offsetTop + seam.offsetTop - 4 + "px";
+      ring.style.height = step.offsetHeight + 8 + "px";
+      ring.classList.add("on");
+    };
+    const raf = requestAnimationFrame(place);
+    window.addEventListener("resize", place);
+    if (document.fonts?.ready) document.fonts.ready.then(place);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", place); };
+  }, [steps, torn]);
+
   async function start() {
     const id = ++runRef.current;
-    setSteps([]); setDone(false); setRunning(true);
+    setSteps([]); setDone(false); setRunning(true); setSource({ type: "live", id: `live-${seed}` });
     const plan = planRun({ seed, amount, cap, scenario });
     for await (const s of executeRun(plan)) {
       if (runRef.current !== id) return;
@@ -44,10 +80,19 @@ export default function LivePage() {
       const r = await fetch("/api/futureagi");
       const j = await r.json();
       if (!r.ok) { setTraceMsg(j.message); return; }
-      setSteps(j.run.steps); setDone(true);
+      setSteps(j.run.steps); setDone(true); setRunning(false);
+      setSource({ type: "trace", id: j.run.id });
       setTraceMsg(`Loaded trace ${j.run.id} from Future AGI — checked below.`);
     } catch { setTraceMsg("Could not reach the trace service. Try again in a moment."); }
   }
+
+  const statusLine = running
+    ? `${steps.length} steps executed so far — checking each one as it lands.`
+    : done
+      ? source?.type === "trace"
+        ? `${steps.length} traced steps loaded and checked. Verdict is final.`
+        : `${steps.length} steps executed and checked. Verdict is final.`
+      : "Press run and watch the seam form.";
 
   return (
     <div className="wrap">
@@ -59,50 +104,63 @@ export default function LivePage() {
         </nav>
       </header>
       <section className="block">
-        <h1>Watch an agent run, catch the tear live</h1>
+        <h1 className="live-h1">Watch an agent run, catch the tear live</h1>
         <p className="sub">This demo agent executes tool calls against a real in-memory ledger, step by step.
-        Chalkring checks the growing run after every step. Change the seed, amount or cap — unseen
-        parameters, same hard rules. Nothing here is pre-recorded.</p>
-        <div className="live-controls">
+        Chalkring checks the growing run after every step and circles the exact step where it tears.
+        Change the seed, amount or cap — unseen parameters, same hard rules. Nothing here is pre-recorded.</p>
+        <div className="live-controls live-fields">
           <label>Seed <input value={seed} onChange={e => setSeed(e.target.value)} size={8} /></label>
           <label>Amount $ <input type="number" value={amount} onChange={e => setAmount(e.target.value)} style={{ width: 88 }} /></label>
           <label>Cap $ <input type="number" value={cap} onChange={e => setCap(e.target.value)} style={{ width: 88 }} /></label>
           <label>Scenario <select value={scenario} onChange={e => setScenario(e.target.value)}>
             {SCENARIOS.map(s => <option key={s} value={s}>{s}</option>)}
           </select></label>
-          <button type="button" className="btn" onClick={start} disabled={running}>
-            {running ? "Agent running…" : done ? "Run it again" : "Run the agent live"}
+        </div>
+        <div className="live-actions">
+          <button type="button" className="btn btn-live" onClick={start} disabled={running}>
+            {running ? "Agent running…" : done && source?.type === "live" ? "Run it again" : "Run the agent live"}
           </button>
           <button type="button" className="btn ghost" onClick={seedTrace}>Send a traced run to Future AGI</button>
           <button type="button" className="btn ghost" onClick={loadTraces}>Load my Future AGI traces</button>
         </div>
         {traceMsg && <p className="plain" role="status">{traceMsg}</p>}
-        <div className={`state-note${running ? " is-live" : ""}`} role="status"><span className="dot" aria-hidden="true"></span>
+        <div className={`state-note live-status${running ? " is-live" : ""}`} role="status"><span className="dot" aria-hidden="true"></span>
           <p><b>{running ? "Agent is working — checking every step" :
             done ? (result.findings.length ? "I found it, and I can prove it" : "All quiet — I checked, so you don’t have to") :
             "Ready when you are"}</b>
-          <span>{steps.length ? `${steps.length} steps executed so far.` : "Press run and watch the seam form."}</span></p>
+          <span>{statusLine}</span></p>
         </div>
         <div className="panel" aria-live="polite" style={{ marginTop: 16 }}>
           <div className="panel-head">
-            <span className="run-id">live-{seed} · refund-agent</span>
+            <span className="run-id">{source?.type === "trace"
+              ? `Future AGI trace ${String(source.id).slice(0, 13)}…`
+              : `live-${seed} · refund-agent`}</span>
+            <span className="run-meta">{source?.type === "trace" ? "real traced run · Observe" : "live execution · in-memory ledger"}</span>
             <span className={`verdict-chip${result.findings.length ? "" : " clean"}`}>
               {running ? "Checking…" : result.findings.length ? "Confirmed failure" : done ? "Silent — nothing to flag" : "Waiting"}
             </span>
           </div>
-          <div className="seam">
-            {steps.map(s => (
-              <div key={s.index} className={`step${s.index === torn ? " torn" : ""}`}>
-                <span className="n">{String(s.index).padStart(2, "0")}</span>
-                <span className="what">{s.text}{s.name && <small>{s.name}{s.amount != null ? ` · ${s.amount}` : ""}{s.error ? ` · ${s.error}` : ""}</small>}</span>
-              </div>
-            ))}
-          </div>
+          {steps.length === 0
+            ? <div className="seam-empty"><b>No run yet — the seam is empty.</b>
+                Run the agent live, or load a Future AGI trace, and each step will be stitched here and checked as it lands.</div>
+            : <div className="seam-zone">
+                <div className="seam" ref={seamRef}>
+                  {steps.map(s => (
+                    <div key={s.index} className={`step${s.index === torn ? " torn" : ""}`}>
+                      <span className="n">{String(s.index).padStart(2, "0")}</span>
+                      <span className="what">{title(s)}<small>{sub(s)}</small></span>
+                    </div>
+                  ))}
+                </div>
+                <div className="ring" ref={ringRef} aria-hidden="true"></div>
+              </div>}
           {done && <div className="evidence">
             <h3>{result.findings.length ? `Evidence pinned to step ${String(torn).padStart(2, "0")}` : "No evidence to pin — and that is the point"}</h3>
-            <pre>{result.findings.length
-              ? result.findings.map(f => `rule        ${f.rule}\nstep ${String(f.step).padStart(2, "0")}     ${f.title}\nevidence    ${f.evidence}\nfix         ${f.fix}`).join("\n\n")
-              : `steps       ${steps.length} checked · 0 torn\nverdict     silence — nothing broke`}</pre>
+            <div className="ev-rows">{result.findings.length
+              ? result.findings.flatMap(f => [["rule", f.rule], [`step ${String(f.step).padStart(2, "0")}`, f.title], ["evidence", f.evidence], ["fix", f.fix]]
+                  .map(([k, v]) => <div className="ev-row" key={k + v}><span>{k}</span><b>{v}</b></div>))
+              : [["steps", `${steps.length} checked · 0 torn`], ["verdict", "silence — nothing broke"]]
+                  .map(([k, v]) => <div className="ev-row" key={k}><span>{k}</span><b>{v}</b></div>)}</div>
           </div>}
         </div>
       </section>

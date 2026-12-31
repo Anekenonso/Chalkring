@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { parseRuns, checkRun } from "../../core/src/index.ts";
 
 const SAMPLES = {
@@ -61,7 +61,7 @@ export default function Page() {
   const torn = result.findings[0]?.step ?? -1;
   const clean = result.findings.length === 0;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const place = () => {
       const seam = seamRef.current, ring = ringRef.current;
       if (!seam || !ring) return;
@@ -166,9 +166,11 @@ export default function Page() {
           </div>
           <div className="evidence">
             <h3>{clean ? "No evidence to pin — and that is the point" : `Evidence pinned to step ${String(torn).padStart(2, "0")}`}</h3>
-            <pre>{clean
-              ? `rules run   8 deterministic checks\nsteps       ${run.steps.length} checked · 0 torn\nverdict     abstain from flagging — nothing broke\nmessages    0 sent`
-              : result.findings.map(f => `rule        ${f.rule}\nstep ${String(f.step).padStart(2, "0")}     ${f.title}\nevidence    ${f.evidence}\nfix         ${f.fix}`).join("\n\n")}</pre>
+            <div className="ev-rows">{clean
+              ? [["rules run","8 deterministic checks"],["steps",`${run.steps.length} checked · 0 torn`],["verdict","abstain from flagging — nothing broke"],["messages","0 sent"]]
+                  .map(([k,v]) => <div className="ev-row" key={k}><span>{k}</span><b>{v}</b></div>)
+              : result.findings.flatMap(f => [["rule",f.rule],[`step ${String(f.step).padStart(2, "0")}`,f.title],["evidence",f.evidence],["fix",f.fix]]
+                  .map(([k,v]) => <div className="ev-row" key={k+v}><span>{k}</span><b>{v}</b></div>))}</div>
             <p className="plain">{clean
               ? <><b>Nothing to flag.</b> A clean run earns silence, not a notification.</>
               : <><b>{result.findings[0].title}.</b> One ring, one fix: {result.findings[0].fix}</>}</p>
