@@ -8,7 +8,7 @@ It points at the exact step. Or stays silent.
 
 [![Chalkring live app — step 05 ringed, evidence pinned](docs/proof/live-desktop.svg)](https://chalkring.vercel.app/live)
 
-*The live app: a double refund, ringed at step 05 with evidence pinned beside it. Click the image to run it yourself at [chalkring.vercel.app/live](https://chalkring.vercel.app/live). Screenshot captured 29 Dec 2026 from the deployed build.*
+*The homepage: Run it live in the nav and hero, a double refund ringed at step 05 with evidence pinned beside it. Click the image to run it yourself at [chalkring.vercel.app/live](https://chalkring.vercel.app/live). Screenshot captured 31 Dec 2026 from the current build.*
 
 **[Run it live](https://chalkring.vercel.app/live)** · **[Homepage](https://chalkring.vercel.app/)** · **[Full proof pack](docs/proof.md)** · **[CI green](https://github.com/Anekenonso/Chalkring/actions/runs/52587523199)** · **[TrajectDB live proof](https://github.com/Anekenonso/Chalkring/actions/runs/52589193850)**
 
