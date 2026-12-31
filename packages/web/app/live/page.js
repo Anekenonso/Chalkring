@@ -44,14 +44,22 @@ export default function LivePage() {
       const idx = steps.findIndex(s => s.index === torn);
       if (idx < 0 || !seam.children[idx]) { ring.classList.remove("on"); return; }
       const step = seam.children[idx];
+      // Ring hugs the step text (right of the step number), not the panel.
+      const zone = ring.offsetParent.getBoundingClientRect();
+      const what = step.querySelector(".what").getBoundingClientRect();
+      const pad = 14;
+      const left = Math.max(4, what.left - zone.left - pad);
+      const width = Math.min(what.width + pad * 2, zone.width - left - 6);
+      ring.style.left = left + "px";
+      ring.style.width = width + "px";
       ring.style.top = step.offsetTop + seam.offsetTop - 4 + "px";
       ring.style.height = step.offsetHeight + 8 + "px";
       ring.classList.add("on");
     };
-    const raf = requestAnimationFrame(place);
+    place(); // synchronous in layout effect: ring visible on first paint
     window.addEventListener("resize", place);
     if (document.fonts?.ready) document.fonts.ready.then(place);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", place); };
+    return () => { window.removeEventListener("resize", place); };
   }, [steps, torn]);
 
   async function start() {
