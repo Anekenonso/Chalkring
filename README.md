@@ -8,7 +8,14 @@ It points at the exact step. Or stays silent.
 
 ## Proof it works
 
-**Live:** https://chalkring.vercel.app/ · **Full proof pack:** [docs/proof.md](docs/proof.md)
+**Live:** https://chalkring.vercel.app/ · **Run it live:** https://chalkring.vercel.app/live · **Full proof pack:** [docs/proof.md](docs/proof.md)
+
+**Test it in one minute (judges and clients):**
+
+1. Open https://chalkring.vercel.app/ and tap **Run it live** (nav or hero) — or go straight to https://chalkring.vercel.app/live
+2. On the live page, set seed/amount/cap/scenario and run the generator; watch each step checked as it executes and the ring land on the torn step.
+3. Same page: **Load my Future AGI traces** loads a real traced run from Future AGI Observe and checks it.
+4. Or check your own run: homepage → **Check your own run** → upload/paste runs JSON (analysed in your browser).
 
 ![Chalkring live app](docs/proof/live-desktop.svg)
 
