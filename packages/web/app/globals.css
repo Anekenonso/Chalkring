@@ -41,7 +41,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 @media(min-width:920px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center;padding:48px 0 24px}}
 .hero h1{font-family:var(--serif);font-weight:500;font-size:clamp(40px,8vw,64px);line-height:1.1;letter-spacing:-.02em;margin:0 0 16px}
 .hero h1 em{font-style:normal;position:relative;white-space:nowrap}
-.hero h1 em::after{content:"";position:absolute;inset:-2% -2% -5% -2%;border:3px solid var(--rust);
+.hero h1 em::after{content:"";position:absolute;inset:3% -2% -3% -2%;border:3px solid var(--rust);
   border-radius:50% 46% 54% 48%/58% 52% 48% 44%;transform:rotate(-2deg);opacity:.92;pointer-events:none}
 .lede{font-size:18px;color:var(--ink-70);margin:0 0 12px;max-width:34em}
 .lede strong{color:var(--ink);font-weight:600}
@@ -91,7 +91,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .step .what small{display:block;font-family:var(--mono);font-size:12px;font-weight:400;color:var(--ink-64);margin-top:2px}
 .step.torn .what{font-weight:600}
 .step.torn::before{background:var(--rust);border-color:var(--rust)}
-.ring{position:absolute;left:14px;right:14px;border:2.5px solid var(--rust);
+.ring{position:absolute;left:18px;right:26px;border:2.5px solid var(--rust);
   border-radius:46% 54% 50% 50%/62% 58% 42% 38%;transform:rotate(-.6deg);
   transition:top 360ms var(--ease),height 360ms var(--ease),opacity 200ms var(--ease);
   pointer-events:none;opacity:0}
