@@ -164,3 +164,17 @@
 .btn{background:var(--ink);color:var(--linen);border:none;border-radius:999px;padding:12px 22px;font-weight:700}
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
 .err{color:var(--rust);font-weight:600}
+
+/* homepage live entry */
+.top nav a.nav-live{color:var(--rust);font-weight:800;border:1.5px solid var(--rust);border-radius:999px;padding:8px 14px}
+.top nav a.nav-live:hover{background:var(--rust);color:var(--linen)}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.hero-cta .btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:48px}
+.btn-live{background:var(--rust);color:#FFF7EC}
+.btn-live:hover{filter:brightness(1.08)}
+.paths-line{font-size:14.5px;color:var(--ink-70);margin:0 0 24px;max-width:34em}
+@media(max-width:640px){
+  .hero-cta{flex-direction:column}
+  .hero-cta .btn{width:100%}
+  .top nav{margin-left:0}
+}
