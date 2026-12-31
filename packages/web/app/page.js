@@ -113,7 +113,7 @@ export default function Page() {
         <div className="wordmark" aria-label="Chalkring">Chalkr<span className="idot">ı</span>ng</div>
         <span className="mock-pill">Sample runs labelled · your file stays in your browser</span>
         <nav aria-label="Sections">
-          <a href="#seam">The seam</a><a href="#report">Report</a><a href="#silence">Silence</a><a href="#cli">CLI</a><a href="#check">Check yours</a>
+          <a className="nav-live" href="/live">Run it live</a><a href="#seam">The seam</a><a href="#report">Report</a><a href="#silence">Silence</a><a href="#cli">CLI</a><a href="#check">Check yours</a>
         </nav>
       </header>
 
@@ -122,6 +122,11 @@ export default function Page() {
           <h1>Your agent failed at 2am. <em>Which step?</em></h1>
           <p className="lede">Not a dashboard. Not another model grading the first one. Chalkring reads the run, checks it against hard rules, and <strong>circles the exact step where it tore</strong> — with the evidence pinned beside it.</p>
           <p className="tagline">“It points at the exact step. Or stays silent.”</p>
+          <div className="hero-cta">
+            <a className="btn btn-live" href="/live">Run it live →</a>
+            <a className="btn ghost" href="#check">Check your own run</a>
+          </div>
+          <p className="paths-line">Three ways to test it: run the live generator, load real Future AGI traces (both on the live page), or upload/paste your own run below.</p>
           <div className="state-note" role="status">
             <span className="dot" aria-hidden="true"></span>
             <p>
