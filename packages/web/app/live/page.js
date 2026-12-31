@@ -29,6 +29,15 @@ export default function LivePage() {
     setRunning(false); setDone(true);
   }
 
+  async function seedTrace() {
+    setTraceMsg("Sending a traced run to Future AGI…");
+    try {
+      const r = await fetch("/api/futureagi", { method: "POST" });
+      const j = await r.json();
+      setTraceMsg(j.message);
+    } catch { setTraceMsg("Could not reach the trace service. Try again in a moment."); }
+  }
+
   async function loadTraces() {
     setTraceMsg("Asking Future AGI for your latest traces…");
     try {
@@ -61,6 +70,7 @@ export default function LivePage() {
           <button type="button" className="btn" onClick={start} disabled={running}>
             {running ? "Agent running…" : done ? "Run it again" : "Run the agent live"}
           </button>
+          <button type="button" className="btn" onClick={seedTrace}>Send a traced run to Future AGI</button>
           <button type="button" className="btn" onClick={loadTraces}>Load my Future AGI traces</button>
         </div>
         {traceMsg && <p className="plain" role="status">{traceMsg}</p>}
