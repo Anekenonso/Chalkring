@@ -18,15 +18,17 @@ It points at the exact step. Or stays silent.
 
 1. Open the [homepage](https://chalkring.vercel.app/) and tap **Run it live** (nav or hero) — or go straight to [the live page](https://chalkring.vercel.app/live).
 2. Set seed/amount/cap/scenario and press **Run the agent live**. The demo agent executes against an in-memory ledger; each step is checked as it lands and the ring circles the torn step. Change the parameters — unseen inputs, same rules.
-3. Same page: **Send a traced run to Future AGI** posts one real traced run to the `chalkring-live` Observe project; wait a few seconds, then **Load my Future AGI traces** loads it back and checks it.
-4. Or check your own run: homepage → **Check your own run** → upload/paste runs JSON (analysed in your browser, nothing uploaded).
+3. When it tears, press **Apply the fix and replay — expect silence**: the same plan re-executes with the suggested fix and Chalkring stays silent. Every completed run also goes through the TrajectDB trajectory cycle (spans + ATQL pattern + `DIFF TRAJECTORIES` vs the known-good run) and **Run Future AGI eval on this claim** scores the agent's claim against the recorded evidence.
+4. Same page: **Send a traced run to Future AGI** posts one real traced run to the `chalkring-live` Observe project; wait a few seconds, then **Load my Future AGI traces** loads it back and checks it.
+5. Or check your own run: homepage → **Check your own run** → upload/paste runs JSON (analysed in your browser, nothing uploaded).
 
 **What is live, what is not — plainly:**
 
 - The **live generator** is real execution in your browser against an in-memory ledger. It is a demo agent, not your production agent.
 - The **Future AGI trace** is one real seeded double-refund run stored in Observe (`chalkring-live`), loaded over the API and checked. It proves the tracing path end to end; it is one trace, not a corpus.
 - The **homepage samples** and the measured set below are **synthetic**, labelled as such. Organiser practice runs were never published, so no practice-data claim is made.
-- **Evals:** tracing is wired and proven; a Future AGI eval result is **not yet shown** — no eval screenshot or score is claimed here.
+- **Evals:** tracing is wired and proven. The eval button runs a hosted Future AGI template (`POST /sdk/api/v1/new-eval/`, factual-consistency preferred) on the claim vs the evidence and shows score/pass on `/live`; the first live score is **UNVERIFIED until this build is deployed** — no score is claimed here yet.
+- **TrajectDB cycle:** every `/live` run is spanned and diffed against the known-good run. With `TRAJECTDB_URL` set, spans ingest into a real TrajectDB server and ATQL + DIFF run there; without it, the page shows a labelled in-browser mirror and the real server proof is the CI live-smoke against the upstream image.
 
 **Measured (canonical numbers):** on 35 synthetic labelled runs (19 labelled failures, adversarial near-misses included) Chalkring found **19/19 failures at the exact step, 0 false alarms, 1 uncertain silence** (precision 1.000). A naive keyword baseline on the same set scored precision **0.297** / recall 0.611 with **26 false alarms**. Synthetic set — not an unseen-run claim. Reproduce: `npm run harness`. Detail: [docs/measurement.md](docs/measurement.md).
 
@@ -154,16 +156,16 @@ Chalkring is built as an audit layer you can run on recorded runs today: point t
 
 - The sample runs in `samples/` are **synthetic**, written for development and labelled as such. The measured numbers above (35 runs, 19/19, 0 false alarms, 1 uncertain silence, baseline 26 / 0.297) prove the rules fire as designed; they are not a claim about unseen runs.
 - Organiser practice runs were never published (checked on the public page, dashboard and participant guide, 29 Dec 2026); the parser targets the generic step format above and will adapt when a real format lands.
-- Future AGI proof is **one seeded trace** in `chalkring-live`, loaded and checked live. Evals are not yet shown. The generator's scenarios (clean / double / error / cap / auto) are a demo agent's failure modes, not a benchmark.
+- Future AGI proof is **one seeded trace** in `chalkring-live`, loaded and checked live. The eval path is wired; its first live score is unverified until deployed. The generator's scenarios (clean / double / error / cap / auto) are a demo agent's failure modes, not a benchmark.
 - Divergence-from-good-run (DIFF) is wired in the adapter, not yet a detector rule.
 
 ## Roadmap
 
-Shipped: web app with stitched seam, ringed step, evidence pinned and shareable report; live generator with judge-set parameters; Future AGI tracing end to end (send + load + check); TrajectDB ingest/ATQL/DIFF proof; CLI + harness.
+Shipped: web app with stitched seam, ringed step, evidence pinned and shareable report; live generator with judge-set parameters; apply-fix replay to silence; TrajectDB trajectory cycle on every live run (server when `TRAJECTDB_URL` is set, labelled mirror otherwise) plus CI server proof; Future AGI tracing end to end (send + load + check) and eval run wired; CLI + harness.
 
 Next:
 
-1. Demo video (≤3 min, real screens) and a Future AGI eval result shown end to end.
+1. Demo video (≤3 min, real screens); verify the first live Future AGI eval score on the deployed build.
 2. Get organiser practice runs; adapt parser to the real format.
 3. Divergence-from-good-run as a detector rule (DIFF is wired in the adapter).
 4. Importers (OpenTelemetry, LangSmith) and local TrajectDB Docker reproduction steps.
