@@ -43,3 +43,9 @@ test("eval: template pick, input mapping, summary", () => {
   const s = summariseEval({ eval_id: "e1", eval_status: "completed", result: { score: 1 } }, "is_factually_consistent");
   assert.equal(s.passed, true); assert.equal(s.score, 1);
 });
+
+test("cap scenario is named cap-violation, not only double-action", async () => {
+  const plan = planRun({ seed: "8841", amount: 86, cap: 200, scenario: "cap" });
+  const before = verdict(await collect(executeRun(plan, 0)), plan.cap);
+  assert.ok(before.findings.some(f => f.rule === "cap-violation"), JSON.stringify(before.findings));
+});

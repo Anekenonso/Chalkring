@@ -39,7 +39,7 @@ export default function LivePage() {
   const seamRef = useRef(null);
   const ringRef = useRef(null);
 
-  const run = steps.length ? parseRuns({ id: source?.id || `live-${seed}`, steps, cap: Number(cap) })[0] : null;
+  const run = steps.length ? parseRuns({ id: source?.id || `live-${seed}`, steps, context: { cap: Number(cap) } })[0] : null;
   const result = run ? checkRun(run) : { findings: [], uncertain: 0 };
   const torn = result.findings[0]?.step ?? -1;
 

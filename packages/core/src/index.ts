@@ -41,7 +41,7 @@ export function parseRun(raw: unknown): Run {
     result: s.result ?? s.output, error: s.error, amount: num(s.amount ?? s.args?.amount),
     recipient: s.recipient ?? s.args?.recipient ?? s.args?.payee, status: s.status,
   }));
-  return { id: String(r.id ?? "run"), steps, context: r.context };
+  return { id: String(r.id ?? "run"), steps, context: { ...(r.context ?? {}), cap: r.context?.cap ?? num(r.cap) } };
 }
 export function parseRuns(raw: unknown): Run[] {
   if (Array.isArray(raw)) return raw.map(parseRun);
