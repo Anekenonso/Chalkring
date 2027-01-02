@@ -1,7 +1,8 @@
 "use client";
 import { useLayoutEffect, useRef, useState } from "react";
 import { parseRuns, checkRun } from "../../../core/src/index.ts";
-import { executeRun, planRun, SCENARIOS } from "./generator.js";
+import { executeRun, executeFixedRun, planRun, SCENARIOS, FIXES } from "./generator.js";
+import { spansFor, ATQL_PATTERN, diffQuery, diffSteps } from "./trajectory.js";
 
 const HUMAN = {
   "orders.get": "Look up the order",
@@ -28,6 +29,12 @@ export default function LivePage() {
   const [done, setDone] = useState(false);
   const [source, setSource] = useState(null); // {type:"live"|"trace", id}
   const [traceMsg, setTraceMsg] = useState("");
+  const [plan, setPlan] = useState(null);
+  const [fixed, setFixed] = useState(false);
+  const [before, setBefore] = useState(null);
+  const [traj, setTraj] = useState(null);
+  const [evalRes, setEvalRes] = useState(null);
+  const [busy, setBusy] = useState("");
   const runRef = useRef(0);
   const seamRef = useRef(null);
   const ringRef = useRef(null);
@@ -47,13 +54,13 @@ export default function LivePage() {
       // Ring hugs the step text (right of the step number), not the panel.
       const zone = ring.offsetParent.getBoundingClientRect();
       const what = step.querySelector(".what").getBoundingClientRect();
-      const pad = what.width < 260 ? 26 : 22; // glyph clearance: arc insets at title/subline height; wrapped mobile steps need more
+      const pad = 14;
       const left = Math.max(4, what.left - zone.left - pad);
       const width = Math.min(what.width + pad * 2, zone.width - left - 6);
       ring.style.left = left + "px";
       ring.style.width = width + "px";
-      ring.style.top = step.offsetTop + seam.offsetTop - 7 + "px";
-      ring.style.height = step.offsetHeight + 14 + "px";
+      ring.style.top = step.offsetTop + seam.offsetTop - 4 + "px";
+      ring.style.height = step.offsetHeight + 8 + "px";
       ring.classList.add("on");
     };
     place(); // synchronous in layout effect: ring visible on first paint
@@ -64,13 +71,66 @@ export default function LivePage() {
 
   async function start() {
     const id = ++runRef.current;
-    setSteps([]); setDone(false); setRunning(true); setSource({ type: "live", id: `live-${seed}` });
+    setSteps([]); setDone(false); setRunning(true); setFixed(false); setBefore(null);
+    setTraj(null); setEvalRes(null); setSource({ type: "live", id: `live-${seed}` });
     const plan = planRun({ seed, amount, cap, scenario });
+    setPlan(plan);
+    const collected = [];
     for await (const s of executeRun(plan)) {
       if (runRef.current !== id) return;
-      setSteps(prev => [...prev, s]);
+      collected.push(s); setSteps([...collected]);
     }
     setRunning(false); setDone(true);
+    runTrajectoryCycle(`live-${seed}`, collected, plan);
+  }
+
+  // Sponsor cycle: ingest spans + ATQL + DIFF vs known-good (fixed) run.
+  async function runTrajectoryCycle(runId, runSteps, thePlan) {
+    if (!thePlan) return;
+    const good = [];
+    for await (const s of executeFixedRun(thePlan, 0)) good.push(s);
+    const mirror = diffSteps(runSteps, good);
+    const goodId = `${runId}-known-good`;
+    try {
+      const r = await fetch("/api/trajectdb", { method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ runId, spans: spansFor(runId, runSteps),
+          goodId, goodSpans: spansFor(goodId, good),
+          pattern: ATQL_PATTERN, diff: diffQuery(runId, goodId) }) });
+      const j = await r.json();
+      setTraj({ mirror, server: j, spans: runSteps.length, goodId });
+    } catch {
+      setTraj({ mirror, spans: runSteps.length, goodId, server: { connected: false,
+        message: "TrajectDB cycle could not be reached. Showing the in-browser mirror." } });
+    }
+  }
+
+  // Closed loop: apply the fix, replay the same plan, expect silence.
+  async function applyFix() {
+    if (!plan || running) return;
+    const id = ++runRef.current;
+    setBefore({ findings: result.findings.length, torn });
+    setSteps([]); setDone(false); setRunning(true); setEvalRes(null);
+    const collected = [];
+    for await (const s of executeFixedRun(plan)) {
+      if (runRef.current !== id) return;
+      collected.push(s); setSteps([...collected]);
+    }
+    setRunning(false); setDone(true); setFixed(true);
+    runTrajectoryCycle(`live-${seed}-fixed`, collected, plan);
+  }
+
+  async function runEval() {
+    setBusy("eval"); setEvalRes(null);
+    const claim = [...steps].reverse().find(s => s.kind === "claim")?.text ?? "Refund paid. Done.";
+    const context = steps.map(s => `${s.index}. ${s.text ?? s.name ?? s.kind}`).join("\n");
+    try {
+      const r = await fetch("/api/futureagi/eval", { method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ output: claim, context }) });
+      setEvalRes(await r.json());
+    } catch { setEvalRes({ message: "Could not reach the eval service. Try again in a moment." }); }
+    setBusy("");
   }
 
   async function seedTrace() {
@@ -88,7 +148,9 @@ export default function LivePage() {
       const r = await fetch("/api/futureagi");
       const j = await r.json();
       if (!r.ok) { setTraceMsg(j.message); return; }
-      setSteps(j.run.steps); setDone(true); setRunning(false);
+      setSteps(j.run.steps); setDone(true); setRunning(false); setFixed(false);
+      const tp = planRun({ seed, amount, cap, scenario: "double" }); setPlan(tp);
+      runTrajectoryCycle(String(j.run.id), j.run.steps, tp);
       setSource({ type: "trace", id: j.run.id });
       setTraceMsg(`Loaded trace ${j.run.id} from Future AGI — checked below.`);
     } catch { setTraceMsg("Could not reach the trace service. Try again in a moment."); }
@@ -169,6 +231,30 @@ export default function LivePage() {
                   .map(([k, v]) => <div className="ev-row" key={k + v}><span>{k}</span><b>{v}</b></div>))
               : [["steps", `${steps.length} checked · 0 torn`], ["verdict", "silence — nothing broke"]]
                   .map(([k, v]) => <div className="ev-row" key={k}><span>{k}</span><b>{v}</b></div>)}</div>
+          </div>}
+          {done && <div className="evidence">
+            <h3>Close the loop · sponsor cycle · eval</h3>
+            <div className="live-actions" style={{ margin: "4px 0 10px" }}>
+              {result.findings.length > 0 && !fixed &&
+                <button type="button" className="btn btn-live" onClick={applyFix} disabled={running}>
+                  Apply the fix and replay — expect silence</button>}
+              <button type="button" className="btn ghost" onClick={runEval} disabled={busy === "eval"}>
+                {busy === "eval" ? "Running Future AGI eval…" : "Run Future AGI eval on this claim"}</button>
+            </div>
+            {fixed && before && <p className="plain" role="status"><b>Loop closed.</b>{" "}
+              Before: {before.findings} confirmed failure{before.findings === 1 ? "" : "s"} ringed at step {String(before.torn).padStart(2, "0")}.
+              Fix applied: {FIXES[plan?.kind]}. Replayed the same plan — Chalkring now stays silent.</p>}
+            {traj && <div className="ev-rows">
+              {[["trajectory", `${traj.spans} spans · ${traj.server?.connected ? "ingested into TrajectDB" : "in-browser mirror (server not connected)"}`],
+                ["ATQL", ATQL_PATTERN],
+                ["DIFF vs known-good", traj.mirror.diverged
+                  ? `diverged — extra: ${traj.mirror.extra.map(s => `step ${s.index} ${s.name ?? s.kind}`).join(", ") || "none"}; missing: ${traj.mirror.missing.map(s => s.name ?? s.kind).join(", ") || "none"}`
+                  : "no divergence — matches the known-good run"],
+                ["TrajectDB", traj.server?.message ?? ""]]
+                .map(([k, v]) => <div className="ev-row" key={k}><span>{k}</span><b>{v}</b></div>)}
+            </div>}
+            {evalRes && <p className="plain" role="status"><b>Future AGI eval:</b> {evalRes.message}
+              {evalRes.reason ? ` ${String(evalRes.reason).slice(0, 240)}` : ""}</p>}
           </div>}
         </div>
       </section>

@@ -40,5 +40,22 @@ project discovery, span grouping/order, seed payload, 401 message.
 - [ ] Trace detail: span tree of a checked run
 - [ ] `/live` mid-run: steps forming, CHECKING state
 - [ ] `/live` verdict: ringed step + evidence pinned
-- [ ] Evals view: any eval run over the same traces
+- [ ] Evals view: `/live` eval result (score/pass) after deploy — UNVERIFIED until then
+- [ ] `/live` loop closed: fix applied, replay silent, DIFF clean
 - [ ] TrajectDB live proof Actions run (already green: 52589193850)
+
+
+## Closed loop, TrajectDB cycle, eval (2 Jan 2027)
+- **Apply the fix and replay**: same plan re-executes with the fix
+  (idempotency key + receipt recorded / retry then claim / cap enforced
+  cumulatively). Tested silent for clean/double/error/cap.
+- **TrajectDB every cycle**: each completed run (live, fixed, trace) is
+  spanned, ATQL-patterned and `DIFF TRAJECTORIES`-compared with the
+  known-good run via `/api/trajectdb`. Real server when `TRAJECTDB_URL`
+  (+ optional `TRAJECTDB_API_KEY`) is set in Vercel; otherwise a labelled
+  in-browser mirror — never presented as the server. CI live-smoke remains
+  the upstream-image proof.
+- **Future AGI eval**: `/api/futureagi/eval` lists hosted templates, picks
+  factual-consistency (code `one_line` fallback), runs
+  `POST /sdk/api/v1/new-eval/` on claim vs evidence, polls async, shows
+  score/pass. Live score UNVERIFIED until deployed with the existing keys.
