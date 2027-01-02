@@ -3,7 +3,10 @@
 // Needs TRAJECTDB_URL (a reachable TrajectDB server) in Vercel env; without
 // it we say so plainly and the page shows the labelled in-browser mirror.
 const URL_BASE = (process.env.TRAJECTDB_URL || "").trim().replace(/\/$/, "");
-const KEY = process.env.TRAJECTDB_API_KEY?.trim();
+// Tolerate the paste Austin actually made: "writer:<hex>" / "admin:<hex>"
+// copied whole from Northflank, or quoted. The secret is after the colon.
+const KEY = process.env.TRAJECTDB_API_KEY?.trim()
+  .replace(/^["']|["']$/g, "").replace(/^(writer|admin):/i, "").trim();
 
 async function post(path, body) {
   const r = await fetch(`${URL_BASE}${path}`, {
@@ -13,7 +16,7 @@ async function post(path, body) {
   });
   const text = await r.text();
   let json; try { json = JSON.parse(text); } catch { json = { raw: text.slice(0, 300) }; }
-  if (!r.ok) throw new Error(`TrajectDB answered ${r.status} on ${path}`);
+  if (!r.ok) throw new Error(`TrajectDB answered ${r.status} on ${path}${json?.error ? `: ${String(json.error).slice(0, 120)}` : ""}`);
   return json;
 }
 
