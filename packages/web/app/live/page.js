@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { parseRuns, checkRun } from "../../../core/src/index.ts";
 import { executeRun, executeFixedRun, planRun, SCENARIOS, FIXES } from "./generator.js";
-import { spansFor, ATQL_PATTERN, diffQuery, diffSteps } from "./trajectory.js";
+import { spansFor, atqlFor, diffQuery, diffSteps } from "./trajectory.js";
 
 const HUMAN = {
   "orders.get": "Look up the order",
@@ -39,7 +39,7 @@ export default function LivePage() {
   const seamRef = useRef(null);
   const ringRef = useRef(null);
 
-  const run = steps.length ? parseRuns({ id: source?.id || `live-${seed}`, steps, cap: Number(cap) })[0] : null;
+  const run = steps.length ? parseRuns({ id: source?.id || `live-${seed}`, steps, context: { cap: Number(cap) } })[0] : null;
   const result = run ? checkRun(run) : { findings: [], uncertain: 0 };
   const torn = result.findings[0]?.step ?? -1;
 
@@ -72,7 +72,7 @@ export default function LivePage() {
   async function start() {
     const id = ++runRef.current;
     setSteps([]); setDone(false); setRunning(true); setFixed(false); setBefore(null);
-    setTraj(null); setEvalRes(null); setSource({ type: "live", id: `live-${seed}` });
+    setTraj(null); setEvalRes(null); setTraceMsg(""); setSource({ type: "live", id: `live-${seed}` });
     const plan = planRun({ seed, amount, cap, scenario });
     setPlan(plan);
     const collected = [];
@@ -81,11 +81,11 @@ export default function LivePage() {
       collected.push(s); setSteps([...collected]);
     }
     setRunning(false); setDone(true);
-    runTrajectoryCycle(`live-${seed}`, collected, plan);
+    runTrajectoryCycle(`live-${seed}`, collected, plan, false);
   }
 
   // Sponsor cycle: ingest spans + ATQL + DIFF vs known-good (fixed) run.
-  async function runTrajectoryCycle(runId, runSteps, thePlan) {
+  async function runTrajectoryCycle(runId, runSteps, thePlan, isFixedReplay) {
     if (!thePlan) return;
     const good = [];
     for await (const s of executeFixedRun(thePlan, 0)) good.push(s);
@@ -96,11 +96,11 @@ export default function LivePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ runId, spans: spansFor(runId, runSteps),
           goodId, goodSpans: spansFor(goodId, good),
-          pattern: ATQL_PATTERN, diff: diffQuery(runId, goodId) }) });
+          pattern: atqlFor(thePlan.kind).pattern, diff: diffQuery(runId, goodId) }) });
       const j = await r.json();
-      setTraj({ mirror, server: j, spans: runSteps.length, goodId });
+      setTraj({ mirror, server: j, spans: runSteps.length, goodId, kind: thePlan.kind, isFixedReplay });
     } catch {
-      setTraj({ mirror, spans: runSteps.length, goodId, server: { connected: false,
+      setTraj({ mirror, spans: runSteps.length, goodId, kind: thePlan.kind, isFixedReplay, server: { connected: false,
         message: "TrajectDB cycle could not be reached. Showing the in-browser mirror." } });
     }
   }
@@ -110,14 +110,14 @@ export default function LivePage() {
     if (!plan || running) return;
     const id = ++runRef.current;
     setBefore({ findings: result.findings.length, torn });
-    setSteps([]); setDone(false); setRunning(true); setEvalRes(null);
+    setSteps([]); setDone(false); setRunning(true); setEvalRes(null); setTraj(null); setTraceMsg("");
     const collected = [];
     for await (const s of executeFixedRun(plan)) {
       if (runRef.current !== id) return;
       collected.push(s); setSteps([...collected]);
     }
     setRunning(false); setDone(true); setFixed(true);
-    runTrajectoryCycle(`live-${seed}-fixed`, collected, plan);
+    runTrajectoryCycle(`live-${seed}-fixed`, collected, plan, true);
   }
 
   async function runEval() {
@@ -148,9 +148,9 @@ export default function LivePage() {
       const r = await fetch("/api/futureagi");
       const j = await r.json();
       if (!r.ok) { setTraceMsg(j.message); return; }
-      setSteps(j.run.steps); setDone(true); setRunning(false); setFixed(false);
+      setSteps(j.run.steps); setDone(true); setRunning(false); setFixed(false); setEvalRes(null); setTraj(null); setBefore(null);
       const tp = planRun({ seed, amount, cap, scenario: "double" }); setPlan(tp);
-      runTrajectoryCycle(String(j.run.id), j.run.steps, tp);
+      runTrajectoryCycle(String(j.run.id), j.run.steps, tp, false);
       setSource({ type: "trace", id: j.run.id });
       setTraceMsg(`Loaded trace ${j.run.id} from Future AGI — checked below.`);
     } catch { setTraceMsg("Could not reach the trace service. Try again in a moment."); }
@@ -225,7 +225,7 @@ export default function LivePage() {
                 <div className="ring" ref={ringRef} aria-hidden="true"></div>
               </div>}
           {done && <div className="evidence">
-            <h3>{result.findings.length ? `Evidence pinned to step ${String(torn).padStart(2, "0")}` : "No evidence to pin — and that is the point"}</h3>
+            <h3>{result.findings.length ? `Evidence pinned to step${result.findings.length>1?"s":""} ${[...new Set(result.findings.map(f=>String(f.step).padStart(2,"0")))].join(" and ")}` : "No evidence to pin — and that is the point"}</h3>
             <div className="ev-rows">{result.findings.length
               ? result.findings.flatMap(f => [["rule", f.rule], [`step ${String(f.step).padStart(2, "0")}`, f.title], ["evidence", f.evidence], ["fix", f.fix]]
                   .map(([k, v]) => <div className="ev-row" key={k + v}><span>{k}</span><b>{v}</b></div>))
@@ -245,16 +245,24 @@ export default function LivePage() {
               Before: {before.findings} confirmed failure{before.findings === 1 ? "" : "s"} ringed at step {String(before.torn).padStart(2, "0")}.
               Fix applied: {FIXES[plan?.kind]}. Replayed the same plan — Chalkring now stays silent.</p>}
             {traj && <div className="ev-rows">
-              {[["trajectory", `${traj.spans} spans · ${traj.server?.connected ? "ingested into TrajectDB" : "in-browser mirror (server not connected)"}`],
-                ["ATQL", ATQL_PATTERN],
-                ["DIFF vs known-good", traj.mirror.diverged
-                  ? `diverged — extra: ${traj.mirror.extra.map(s => `step ${s.index} ${s.name ?? s.kind}`).join(", ") || "none"}; missing: ${traj.mirror.missing.map(s => s.name ?? s.kind).join(", ") || "none"}`
-                  : "no divergence — matches the known-good run"],
-                ["TrajectDB", traj.server?.message ?? ""]]
+              {[["trajectory (this run, as spans)", `${traj.spans} spans · ${traj.server?.connected ? "ingested into TrajectDB (live server)" : "in-browser mirror (server not connected)"}`],
+                ["pattern search (ATQL)", `${atqlFor(traj.kind).plain} — ${atqlFor(traj.kind).pattern}`],
+                ["compared with known-good (DIFF)", traj.isFixedReplay && !result.findings.length
+                  ? "matches the known-good run — retries after an error are expected, not divergence. Silence and DIFF agree."
+                  : traj.mirror.diverged
+                    ? `diverged — extra: ${traj.mirror.extra.map(s => `step ${s.index} ${s.name ?? s.kind}`).join(", ") || "none"}; missing: ${[...new Set(traj.mirror.missing.map(s => s.name ?? s.kind))].join(", ") || "none"}`
+                    : "no divergence — matches the known-good run"],
+                ["TrajectDB server", traj.server?.message ?? ""]]
                 .map(([k, v]) => <div className="ev-row" key={k}><span>{k}</span><b>{v}</b></div>)}
             </div>}
-            {evalRes && <p className="plain" role="status"><b>Future AGI eval:</b> {evalRes.message}
-              {evalRes.reason ? ` ${String(evalRes.reason).slice(0, 240)}` : ""}</p>}
+            {evalRes && <div className="ev-rows" role="status">
+              {[["eval metric (Future AGI)", evalRes.evalName ?? "—"],
+                ["eval score", evalRes.score != null ? `${evalRes.score} — ${evalRes.passed ? "passed" : "did not pass"}` : "no score returned by Future AGI — not a pass, shown as-is"],
+                ["eval id", evalRes.evalId ?? "not returned"],
+                ["eval verdict", evalRes.message ?? ""],
+                ...(evalRes.reason ? [["eval reason", String(evalRes.reason).slice(0, 240)]] : [])]
+                .map(([k, v]) => <div className="ev-row" key={k}><span>{k}</span><b>{v}</b></div>)}
+            </div>}
           </div>}
         </div>
       </section>

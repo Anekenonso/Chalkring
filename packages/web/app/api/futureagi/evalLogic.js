@@ -31,16 +31,39 @@ export function mapInputs(keys, { output, context }) {
   return inputs;
 }
 
+// Documented shapes (docs.futureagi.com, checked 2027-01-02):
+// sync POST: { result: [ { evaluations: [ { name, output, output_type,
+//   reason, runtime, eval_id } ] } ] }
+// async poll GET: { result: { eval_status, result: { value, ... } } }
+// SDK EvalResult: { score, passed, reason, status, metadata: { eval_id } }
+function firstEval(json) {
+  const r = json?.result;
+  if (Array.isArray(r)) return r[0]?.evaluations?.[0] ?? r[0] ?? {};
+  if (r && typeof r === "object") {
+    if (Array.isArray(r.evaluations)) return r.evaluations[0] ?? {};
+    if (r.result && typeof r.result === "object") return r.result;
+    return r;
+  }
+  return json?.data ?? json ?? {};
+}
+const asScore = v => {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (typeof v === "string" && /^\s*-?\d+(\.\d+)?\s*$/.test(v)) return Number(v);
+  if (v === true) return 1;
+  if (v === false) return 0;
+  return null;
+};
 export function summariseEval(json, evalName) {
-  const r = json?.result ?? json?.data ?? json ?? {};
-  const score = r.score ?? r.value ?? r.result?.score ?? null;
-  const passed = r.passed ?? (typeof score === "number" ? score >= 0.5 : null);
+  const e = firstEval(json);
+  const score = asScore(e.score ?? e.value ?? e.output ?? e.result?.score ?? e.result?.value);
+  const passed = typeof e.passed === "boolean" ? e.passed
+    : typeof e.output === "boolean" ? e.output
+    : score != null ? score >= 0.5 : null;
   return {
-    evalName,
-    evalId: json?.eval_id ?? r.eval_id ?? r.id ?? null,
-    status: json?.eval_status ?? r.status ?? "completed",
-    score: typeof score === "number" ? score : null,
-    passed,
-    reason: r.reason ?? r.explanation ?? r.output ?? null,
+    evalName: e.name ?? e.eval_name ?? evalName,
+    evalId: e.eval_id ?? json?.eval_id ?? json?.result?.eval_id ?? e.metadata?.eval_id ?? null,
+    status: json?.eval_status ?? json?.result?.eval_status ?? e.status ?? "completed",
+    score, passed,
+    reason: e.reason ?? e.explanation ?? e.error_message ?? e.error ?? null,
   };
 }

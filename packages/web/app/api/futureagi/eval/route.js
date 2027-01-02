@@ -33,17 +33,17 @@ export async function POST(req) {
     if (!rr.ok) return Response.json({ message:
       `Future AGI eval "${evalName}" did not run (it answered ${rr.status}). ${json?.message ?? json?.detail ?? "Try again in a moment."}` }, { status: 502 });
     // Poll async runs briefly.
-    const evalId = json.eval_id ?? json.result?.eval_id;
-    for (let i = 0; i < 10 && evalId && ["pending", "processing"].includes(json.eval_status); i++) {
+    const evalId = json.eval_id ?? json.result?.eval_id ?? json.result?.[0]?.evaluations?.[0]?.eval_id;
+    for (let i = 0; i < 10 && evalId && ["pending", "processing"].includes(json.eval_status ?? json.result?.eval_status); i++) {
       await new Promise(r => setTimeout(r, 2000));
       const pr = await fetch(`${BASE}/sdk/api/v1/new-eval/?eval_id=${evalId}`, { headers });
       if (pr.ok) json = await pr.json();
     }
     const s = summariseEval(json, evalName);
     return Response.json({ ...s, message:
-      `Future AGI eval "${evalName}" ${s.status}` +
-      (s.score != null ? ` — score ${s.score}` : "") +
-      (s.passed != null ? `, ${s.passed ? "passed" : "did not pass"}` : "") + "." });
+      s.score != null
+        ? `Metric ${s.evalName}: score ${s.score} — ${s.passed ? "passed" : "did not pass"}.`
+        : `Metric ${s.evalName} finished (${s.status}) but Future AGI returned no score — shown honestly, not dressed as a pass.` });
   } catch {
     return Response.json({ message: "Could not reach Future AGI evals. Check the connection and try again." }, { status: 502 });
   }

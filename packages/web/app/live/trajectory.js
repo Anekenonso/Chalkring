@@ -12,6 +12,17 @@ export function spansFor(runId, steps) {
 }
 export const ATQL_PATTERN =
   "SELECT trace_id FROM spans WHERE TRAJECTORY 'TOOL(ERROR) >> LLM' LIMIT 20";
+// Pattern that matches the failure on screen, with a plain-English label.
+export const ATQL_BY_KIND = {
+  error: { pattern: ATQL_PATTERN, plain: "find runs where a tool errored and the agent carried on" },
+  double: { pattern: "SELECT trace_id FROM spans WHERE TRAJECTORY 'TOOL(refund) >> TOOL(refund)' LIMIT 20",
+    plain: "find runs where the same payment tool fired twice" },
+  cap: { pattern: "SELECT trace_id FROM spans WHERE TRAJECTORY 'TOOL(refund) >> TOOL(refund) >> TOOL(refund)' LIMIT 20",
+    plain: "find runs where payments kept slicing past the cap" },
+  clean: { pattern: "SELECT trace_id FROM spans WHERE TRAJECTORY 'TOOL(refund) >> LLM' LIMIT 20",
+    plain: "find runs where one payment landed and the agent closed cleanly" },
+};
+export const atqlFor = kind => ATQL_BY_KIND[kind] ?? ATQL_BY_KIND.clean;
 export const diffQuery = (a, b) =>
   `DIFF TRAJECTORIES '${String(a).replace(/'/g, "''")}' VS '${String(b).replace(/'/g, "''")}'`;
 
