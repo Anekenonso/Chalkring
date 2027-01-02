@@ -8,7 +8,7 @@ It points at the exact step. Or stays silent.
 
 [![Chalkring homepage — double refund ringed at step 05](docs/proof/hero-2027-01-02.svg)](https://chalkring.vercel.app/live)
 
-*The homepage: Run it live in the nav and hero, a double refund ringed at step 05 with evidence pinned beside it. Click the image to run it yourself at [chalkring.vercel.app/live](https://chalkring.vercel.app/live). Screenshot captured 2 Jan 2027 from the current build; click to run it live.*
+*The homepage: Run it live in the nav and hero, a double refund ringed at step 05 with evidence pinned below it. Click the image to run it yourself at [chalkring.vercel.app/live](https://chalkring.vercel.app/live). Screenshot captured 2 Jan 2027 from the current build; click to run it live.*
 
 **[Run it live](https://chalkring.vercel.app/live)** · **[Homepage](https://chalkring.vercel.app/)** · **[Full proof pack](docs/proof.md)** · **[CI green](https://github.com/Anekenonso/Chalkring/actions/runs/52587523199)** · **[TrajectDB live proof](https://github.com/Anekenonso/Chalkring/actions/runs/52589193850)**
 
@@ -34,17 +34,17 @@ It points at the exact step. Or stays silent.
 
 Demo video: not recorded yet. The five-minute test above is the demo until it lands — no placeholder video is linked.
 
-![Apply fix, replay to silence, DIFF agrees, eval score](docs/proof/loop-silence-eval-2027-01-02.svg)
+![Apply fix, replay to silence, DIFF agrees, eval score 1 — passed](docs/proof/loop-silence-eval-2027-01-02.svg)
 
 *Closed loop, 2 Jan 2027 (real deployed TrajectDB + Future AGI responses): fix applied, replay silent, DIFF agrees, eval score 1 — passed. [Run it yourself](https://chalkring.vercel.app/live).*
 
-![Cap violation named, scenario ATQL](docs/proof/cap-atql-2027-01-02.svg)
+![Cap violation ringed at step 06, evidence and ATQL pattern search below](docs/proof/cap-atql-2027-01-02.svg)
 
-*Cap scenario, 2 Jan 2027: ring on step 06, cap-violation named there (cumulative 258 exceeds cap 200); ATQL pattern in the loop panel below.*
+*Cap scenario, 2 Jan 2027: ring on step 06, cap-violation named there (cumulative 258 exceeds cap 200; double-action also flagged at steps 05 and 06). Below the evidence, the loop panel shows the ATQL pattern search for payments slicing past the cap.*
 
 ![Chalkring on a phone](docs/proof/phone-home-2027-01-02.svg)
 
-*Phone width (390px audit, 2 Jan 2027): 0 overflowing elements, 0 tap targets under 44px across 7 states.*
+*Phone width (390px audit, 2 Jan 2027; image shown enlarged): 0 overflowing elements, 0 tap targets under 44px across 7 states.*
 
 ## Why
 
