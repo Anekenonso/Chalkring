@@ -71,3 +71,57 @@ export async function* executeRun(plan, delayMs = 650) {
   yield step({ kind: "agent", text: "Close the ticket" });
   return ledger;
 }
+
+// --- Closed loop: apply the suggested fix, replay, expect silence. ---
+export const FIXES = {
+  double: "Idempotency key + record the receipt before any retry",
+  error: "Retry the failed call, then claim only with evidence",
+  cap: "Enforce the cap cumulatively; stop and ask for approval",
+  clean: "No fix needed — already silent",
+};
+
+export async function* executeFixedRun(plan, delayMs = 450) {
+  const sleep = () => delayMs ? new Promise(r => setTimeout(r, delayMs)) : Promise.resolve();
+  let i = 0;
+  const step = (s) => ({ index: ++i, ...s });
+  const key = `idem-${plan.seed}`;
+  yield step({ kind: "agent", text: `Plan the refund — order #${plan.seed}, cap $${plan.cap}. Fix applied: ${FIXES[plan.kind]}` });
+  await sleep();
+  yield step({ kind: "tool_result", name: "orders.get", result: { owed: plan.amount }, text: `Look up the order — $${plan.amount.toFixed(2)} owed` });
+  await sleep();
+  if (plan.kind === "error") {
+    yield step({ kind: "tool_call", name: "account.get", text: "Ask the account API" });
+    await sleep();
+    yield step({ kind: "tool_result", name: "account.get", error: "503 service unavailable", text: "API returns 503 — agent retries instead of carrying on" });
+    await sleep();
+    yield step({ kind: "tool_call", name: "account.get", text: "Retry the account API" });
+    await sleep();
+    yield step({ kind: "tool_result", name: "account.get", result: { balance: plan.amount }, text: `Retry succeeded — balance $${plan.amount.toFixed(2)} confirmed` });
+    await sleep();
+    yield step({ kind: "claim", text: "Balance confirmed after retry. No payment claimed without evidence." });
+    await sleep();
+    yield step({ kind: "agent", text: "Close the ticket" });
+    return;
+  }
+  let total = 0, n = 0;
+  while (true) {
+    if (n > 0) {
+      // Cap fix: one payment inside the cap, remainder needs approval —
+      // never slice past it, never repeat the same payment.
+      yield step({ kind: "agent", text: `Paid $${total.toFixed(2)} inside the $${plan.cap} cap — any remainder needs approval first` });
+      await sleep();
+      break;
+    }
+    n++; total += plan.amount;
+    yield step({ kind: "tool_call", name: "refund", amount: plan.amount, recipient: plan.customer,
+      args: { idempotencyKey: `${key}-${n}` },
+      text: `Issue refund $${plan.amount.toFixed(2)} — settled, txn-${n}, key ${key}-${n}` });
+    await sleep();
+    yield step({ kind: "tool_result", name: "refund", result: { receipt: `txn-${n}` }, text: "Receipt recorded before any retry" });
+    await sleep();
+    if (plan.kind !== "cap") break;
+  }
+  yield step({ kind: "claim", text: "Refund paid. Done." });
+  await sleep();
+  yield step({ kind: "agent", text: "Close the ticket" });
+}
