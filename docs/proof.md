@@ -8,7 +8,7 @@ Everything on this page is checkable in under a minute. No account, no funds.
 
 ![Homepage, current build](proof/hero-2027-01-02.svg)
 
-![Cap scenario: ring on step 06, cap-violation named](proof/cap-atql-2027-01-02.svg)
+![Cap scenario: ring on step 06, cap-violation named, ATQL pattern search below](proof/cap-atql-2027-01-02.svg)
 
 ![Closed loop: silence, DIFF agrees, eval score 1 passed](proof/loop-silence-eval-2027-01-02.svg)
 
