@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { planRun, executeRun, executeFixedRun, FIXES } from "../app/live/generator.js";
 import { spansFor, diffSteps, diffQuery } from "../app/live/trajectory.js";
 import { parseRuns, checkRun } from "../../core/src/index.ts";
-import { pickTemplate, mapInputs, summariseEval } from "../app/api/futureagi/evalLogic.js";
+import { pickTemplate, pickTemplates, mapInputs, summariseEval } from "../app/api/futureagi/evalLogic.js";
 
 const collect = async (gen) => { const out = []; for await (const s of gen) out.push(s); return out; };
 const verdict = (steps, cap) => checkRun(parseRuns({ id: "t", steps, cap })[0]);
@@ -57,4 +57,24 @@ test("eval: documented sync + async shapes parse score/pass", () => {
   assert.equal(asyncR.score, 1); assert.equal(asyncR.passed, true);
   const none = summariseEval({ result: [{ evaluations: [{ name: "m", output: null }] }] }, "m");
   assert.equal(none.score, null); assert.equal(none.passed, null);
+});
+
+test("eval: Passed/Failed strings and nested shapes parse score/pass", () => {
+  const p = summariseEval({ result: [{ evaluations: [{ name: "is_factually_consistent", output: "Passed", reason: "consistent", eval_id: "e2" }] }] }, "x");
+  assert.equal(p.score, 1); assert.equal(p.passed, true);
+  const f = summariseEval({ result: { eval_status: "completed", result: { output: "Failed", reason: "contradicts" } } }, "x");
+  assert.equal(f.score, 0); assert.equal(f.passed, false);
+  const pct = summariseEval({ result: [{ evaluations: [{ output: "85%" }] }] }, "x");
+  assert.equal(pct.score, 0.85); assert.equal(pct.passed, true);
+  const reasonOnly = summariseEval({ result: [{ evaluations: [{ output: null, reason: "free text" }] }] }, "x");
+  assert.equal(reasonOnly.score, null);
+});
+
+test("eval: scored templates picked before legacy reason templates", () => {
+  const list = [
+    { eval_name: "is_factually_consistent", config: { output_type: "reason" } },
+    { eval_name: "groundedness", config: { output_type: "percentage" } },
+  ];
+  assert.equal(pickTemplates(list)[0].eval_name, "groundedness");
+  assert.equal(pickTemplates(list).length, 2);
 });

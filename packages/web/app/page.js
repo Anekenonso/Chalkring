@@ -150,7 +150,7 @@ export default function Page() {
             <p>
               <b>{clean ? "All quiet — I checked, so you don’t have to" : "I found it, and I can prove it"}</b>
               <span>{clean
-                ? `Checked ${run.steps.length} steps. Nothing tore${result.uncertain ? `, and I stayed silent on ${result.uncertain} uncertain step${result.uncertain > 1 ? "s" : ""}` : ""}. That silence is the product working.`
+                ? `Checked ${run.steps.length} step${run.steps.length === 1 ? "" : "s"}. Nothing tore${result.uncertain ? `, and I stayed silent on ${result.uncertain} uncertain step${result.uncertain > 1 ? "s" : ""}` : ""}. That silence is the product working.`
                 : `${result.findings.length} confirmed failure${result.findings.length > 1 ? "s" : ""}, ringed at step ${String(torn).padStart(2, "0")}. Switch runs and watch me work.`}</span>
             </p>
           </div>
@@ -169,7 +169,7 @@ export default function Page() {
         <div className="panel" aria-live="polite" ref={panelRef}>
           <div className="panel-head">
             <span className="run-id">{run.id}</span>
-            <span className="run-meta">{active.meta} · {run.steps.length} steps</span>
+            <span className="run-meta">{active.meta} · {run.steps.length} step{run.steps.length === 1 ? "" : "s"}</span>
             <span className={`verdict-chip${clean ? " clean" : ""}`}>{clean ? "Silent — nothing to flag" : "Confirmed failure"}</span>
           </div>
           <div className="seam-zone">
@@ -186,7 +186,7 @@ export default function Page() {
           <div className="evidence">
             <h3>{clean ? "No evidence to pin — and that is the point" : `Evidence pinned to step${result.findings.length>1?"s":""} ${[...new Set(result.findings.map(f=>String(f.step).padStart(2,"0")))].join(" and ")}`}</h3>
             <div className="ev-rows">{clean
-              ? [["rules run","8 deterministic checks"],["steps",`${run.steps.length} checked · 0 torn`],["verdict","abstain from flagging — nothing broke"],["messages","0 sent"]]
+              ? [["rules run","8 deterministic checks"],["steps",`${run.steps.length} checked · 0 torn`],["verdict","silence — nothing broke"],["messages","0 sent"]]
                   .map(([k,v]) => <div className="ev-row" key={k}><span>{k}</span><b>{v}</b></div>)
               : result.findings.flatMap(f => [["rule",f.rule],[`step ${String(f.step).padStart(2, "0")}`,f.title],["evidence",f.evidence],["fix",f.fix]]
                   .map(([k,v]) => <div className="ev-row" key={k+v}><span>{k}</span><b>{v}</b></div>))}</div>
