@@ -41,7 +41,7 @@ export default function LivePage() {
 
   const run = steps.length ? parseRuns({ id: source?.id || `live-${seed}`, steps, context: { cap: Number(cap) } })[0] : null;
   const result = run ? checkRun(run) : { findings: [], uncertain: 0 };
-  const torn = result.findings[0]?.step ?? -1;
+  const torn = (result.findings.find(f => f.rule === "cap-violation") ?? result.findings[0])?.step ?? -1;
 
   // Signature ring, same as homepage: circles the exact torn step.
   useLayoutEffect(() => {
@@ -109,7 +109,7 @@ export default function LivePage() {
   async function applyFix() {
     if (!plan || running) return;
     const id = ++runRef.current;
-    setBefore({ findings: result.findings.length, torn });
+    setBefore({ findings: result.findings.length, steps: [...new Set(result.findings.map(f => f.step))] });
     setSteps([]); setDone(false); setRunning(true); setEvalRes(null); setTraj(null); setTraceMsg("");
     const collected = [];
     for await (const s of executeFixedRun(plan)) {
@@ -242,13 +242,13 @@ export default function LivePage() {
                 {busy === "eval" ? "Running Future AGI eval…" : "Run Future AGI eval on this claim"}</button>
             </div>
             {fixed && before && <p className="plain" role="status"><b>Loop closed.</b>{" "}
-              Before: {before.findings} confirmed failure{before.findings === 1 ? "" : "s"} ringed at step {String(before.torn).padStart(2, "0")}.
+              Before: {before.findings} confirmed failure{before.findings === 1 ? "" : "s"} at step{before.steps.length > 1 ? "s" : ""} {before.steps.map(n => String(n).padStart(2, "0")).join(", ")}.
               Fix applied: {FIXES[plan?.kind]}. Replayed the same plan — Chalkring now stays silent.</p>}
             {traj && <div className="ev-rows">
               {[["trajectory (this run, as spans)", `${traj.spans} spans · ${traj.server?.connected ? "ingested into TrajectDB (live server)" : "in-browser mirror (server not connected)"}`],
                 ["pattern search (ATQL)", `${atqlFor(traj.kind).plain} — ${atqlFor(traj.kind).pattern}`],
                 ["compared with known-good (DIFF)", traj.isFixedReplay && !result.findings.length
-                  ? "matches the known-good run — retries after an error are expected, not divergence. Silence and DIFF agree."
+                  ? `matches the known-good run — ${{ error: "retries after an error are expected, not divergence", cap: "no payment slices past the cap now", double: "the payment fires once, not twice", clean: "nothing tore before or after" }[traj.kind] ?? "the fixed run matches"}. Silence and DIFF agree.`
                   : traj.mirror.diverged
                     ? `diverged — extra: ${traj.mirror.extra.map(s => `step ${s.index} ${s.name ?? s.kind}`).join(", ") || "none"}; missing: ${[...new Set(traj.mirror.missing.map(s => s.name ?? s.kind))].join(", ") || "none"}`
                     : "no divergence — matches the known-good run"],
