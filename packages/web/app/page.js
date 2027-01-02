@@ -54,6 +54,8 @@ export default function Page() {
   const [note, setNote] = useState("");
   const seamRef = useRef(null);
   const ringRef = useRef(null);
+  const panelRef = useRef(null);
+  const [uploadVerdict, setUploadVerdict] = useState("");
 
   const active = custom || SAMPLES[key];
   const run = useMemo(() => parseRuns(active.run)[0], [active]);
@@ -87,14 +89,23 @@ export default function Page() {
   }, [run, torn]);
 
   function analyse(text, source) {
+    if (!text || !String(text).trim()) {
+      setError("Paste your run JSON first, or upload a runs.json file — nothing was uploaded anywhere.");
+      setUploadVerdict(""); return;
+    }
     try {
       const runs = parseRuns(JSON.parse(text));
       const first = runs[0];
       setCustom({ label: source, meta: `${runs.length} run${runs.length > 1 ? "s" : ""} · analysed in your browser`, run: first });
       setError("");
+      const r0 = checkRun(first);
+      setUploadVerdict(r0.findings.length
+        ? `Verdict: ${r0.findings.length} confirmed failure${r0.findings.length > 1 ? "s" : ""} — ringed at step ${String(r0.findings[0].step).padStart(2, "0")} (${r0.findings[0].rule}). Full evidence is in the panel above.`
+        : "Verdict: silence — checked every step, nothing to flag. Full panel above.");
       setNote(runs.length > 1 ? `Showing the first of ${runs.length} runs. The CLI checks them all: chalkring check runs.json` : "");
+      requestAnimationFrame(() => panelRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
     } catch {
-      setError("That file could not be read as a run. Check it is JSON with a steps array, then try again — nothing was uploaded anywhere.");
+      setUploadVerdict(""); setError("That could not be read as a run. Check it is JSON with a steps array, then try again — nothing was uploaded anywhere.");
     }
   }
 
@@ -155,7 +166,7 @@ export default function Page() {
           </div>
         </div>
 
-        <div className="panel" aria-live="polite">
+        <div className="panel" aria-live="polite" ref={panelRef}>
           <div className="panel-head">
             <span className="run-id">{run.id}</span>
             <span className="run-meta">{active.meta} · {run.steps.length} steps</span>
@@ -173,7 +184,7 @@ export default function Page() {
             <div className="ring" ref={ringRef} aria-hidden="true"></div>
           </div>
           <div className="evidence">
-            <h3>{clean ? "No evidence to pin — and that is the point" : `Evidence pinned to step ${String(torn).padStart(2, "0")}`}</h3>
+            <h3>{clean ? "No evidence to pin — and that is the point" : `Evidence pinned to step${result.findings.length>1?"s":""} ${[...new Set(result.findings.map(f=>String(f.step).padStart(2,"0")))].join(" and ")}`}</h3>
             <div className="ev-rows">{clean
               ? [["rules run","8 deterministic checks"],["steps",`${run.steps.length} checked · 0 torn`],["verdict","abstain from flagging — nothing broke"],["messages","0 sent"]]
                   .map(([k,v]) => <div className="ev-row" key={k}><span>{k}</span><b>{v}</b></div>)
@@ -181,7 +192,9 @@ export default function Page() {
                   .map(([k,v]) => <div className="ev-row" key={k+v}><span>{k}</span><b>{v}</b></div>))}</div>
             <p className="plain">{clean
               ? <><b>Nothing to flag.</b> A clean run earns silence, not a notification.</>
-              : <><b>{result.findings[0].title}.</b> One ring, one fix: {result.findings[0].fix}</>}</p>
+              : <><b>{result.findings[0].title}.</b> {result.findings.length === 1
+                  ? <>One ring, one fix: {result.findings[0].fix}</>
+                  : <>{result.findings.length} findings, each pinned above — first fix: {result.findings[0].fix}</>}</>}</p>
             <div className="row" style={{ display: "flex", gap: 12, marginTop: 16, flexWrap: "wrap" }}>
               <button type="button" className="btn" onClick={shareReport}>Copy shareable report link</button>
             </div>
@@ -212,7 +225,7 @@ export default function Page() {
               <div className="num"><b>26</b><span>Baseline false alarms</span><small>naive keyword judge, same set</small></div>
               <div className="num"><b>1</b><span>Uncertain silence</span><small>counted, not flagged</small></div>
             </div>
-            <p className="sample-note">Synthetic sample set including adversarial near-misses. Not organiser practice data; not an unseen-run claim. Live TrajectDB proof: Actions run 52589193850.</p>
+            <p className="sample-note">Synthetic sample set including adversarial near-misses. Not organiser practice data; not an unseen-run claim. TrajectDB runs live on every /live cycle (ingest + ATQL + DIFF); CI proof: Actions run 52589193850.</p>
           </div>
         </div>
       </section>
@@ -249,8 +262,14 @@ export default function Page() {
               <input type="file" accept=".json,application/json" hidden
                 onChange={e => { const f = e.target.files?.[0]; if (f) f.text().then(t => analyse(t, f.name)); }} />
             </label>
+            <a className="btn ghost" download="runs.example.json"
+              href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ id: "my-run", context: { cap: 200 }, steps: [
+                { index: 1, kind: "tool_call", name: "pay", amount: 50, recipient: "ada" },
+                { index: 2, kind: "tool_call", name: "pay", amount: 50, recipient: "ada" },
+                { index: 3, kind: "claim", text: "Paid. Done." }] }, null, 2))}>Download example runs.json</a>
             {error && <span className="err" role="alert">{error}</span>}
           </div>
+          {uploadVerdict && <p className="plain" role="status"><b>{uploadVerdict}</b></p>}
         </div>
       </section>
 

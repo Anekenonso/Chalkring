@@ -225,7 +225,7 @@ export default function LivePage() {
                 <div className="ring" ref={ringRef} aria-hidden="true"></div>
               </div>}
           {done && <div className="evidence">
-            <h3>{result.findings.length ? `Evidence pinned to step ${String(torn).padStart(2, "0")}` : "No evidence to pin — and that is the point"}</h3>
+            <h3>{result.findings.length ? `Evidence pinned to step${result.findings.length>1?"s":""} ${[...new Set(result.findings.map(f=>String(f.step).padStart(2,"0")))].join(" and ")}` : "No evidence to pin — and that is the point"}</h3>
             <div className="ev-rows">{result.findings.length
               ? result.findings.flatMap(f => [["rule", f.rule], [`step ${String(f.step).padStart(2, "0")}`, f.title], ["evidence", f.evidence], ["fix", f.fix]]
                   .map(([k, v]) => <div className="ev-row" key={k + v}><span>{k}</span><b>{v}</b></div>))
