@@ -185,6 +185,8 @@ footer .wordmark{font-size:20px;color:var(--ink)}
   .hero-cta{flex-direction:column}
   .hero-cta .btn{width:100%}
   .top nav{margin-left:0}
+  /* iOS Safari auto-zooms focused fields below 16px */
+  input,select,textarea{font-size:16px!important}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
