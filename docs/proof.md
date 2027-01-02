@@ -6,13 +6,15 @@ Everything on this page is checkable in under a minute. No account, no funds.
 
 **https://chalkring.vercel.app/** — switch the sample runs, watch the ring move to the exact torn step, upload or paste your own `runs.json` (analysed in your browser, nothing uploaded), copy a shareable report link.
 
-![Live app, desktop](proof/live-desktop.svg)
+![Homepage, current build](proof/hero-2027-01-02.svg)
 
-![Live app, mobile](proof/live-mobile.svg)
+![Cap scenario: ring on step 06, cap-violation named](proof/cap-atql-2027-01-02.svg)
 
-![Shareable report view](proof/report-view.svg)
+![Closed loop: silence, DIFF agrees, eval score 1 passed](proof/loop-silence-eval-2027-01-02.svg)
 
-Screenshots captured 29 Dec 2026 from the deployed build at chalkring.vercel.app.
+![Phone width homepage](proof/phone-home-2027-01-02.svg)
+
+Screenshots captured 2 Jan 2027 from the current build. The loop panel shows real deployed responses: TrajectDB live-server ingestion (7 spans, ATQL, DIFF agrees with Silence) and Future AGI eval **score 1 — passed** (`is_factually_consistent`). Phone audit at 390px: 0 overflowing elements, 0 tap targets under 44px across 7 states. Tests 20/20; measured set below unchanged (35 synthetic labelled runs, 19/19 exact, 0 false alarms).
 
 ## Green runs on GitHub
 

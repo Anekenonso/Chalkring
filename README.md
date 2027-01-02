@@ -6,9 +6,9 @@ Chalkring helps you pinpoint where an AI agent run went wrong. It analyzes recor
 
 It points at the exact step. Or stays silent.
 
-[![Chalkring live app — step 05 ringed, evidence pinned](docs/proof/live-desktop.svg)](https://chalkring.vercel.app/live)
+[![Chalkring homepage — double refund ringed at step 05](docs/proof/hero-2027-01-02.svg)](https://chalkring.vercel.app/live)
 
-*The homepage: Run it live in the nav and hero, a double refund ringed at step 05 with evidence pinned beside it. Click the image to run it yourself at [chalkring.vercel.app/live](https://chalkring.vercel.app/live). Screenshot captured 31 Dec 2026; current proof screenshots below, 2 Jan 2027.*
+*The homepage: Run it live in the nav and hero, a double refund ringed at step 05 with evidence pinned beside it. Click the image to run it yourself at [chalkring.vercel.app/live](https://chalkring.vercel.app/live). Screenshot captured 2 Jan 2027 from the current build; click to run it live.*
 
 **[Run it live](https://chalkring.vercel.app/live)** · **[Homepage](https://chalkring.vercel.app/)** · **[Full proof pack](docs/proof.md)** · **[CI green](https://github.com/Anekenonso/Chalkring/actions/runs/52587523199)** · **[TrajectDB live proof](https://github.com/Anekenonso/Chalkring/actions/runs/52589193850)**
 
@@ -36,11 +36,11 @@ Demo video: not recorded yet. The five-minute test above is the demo until it la
 
 ![Apply fix, replay to silence, DIFF agrees, eval score](docs/proof/loop-silence-eval-2027-01-02.svg)
 
-*Closed loop, 2 Jan 2027: fix applied, replay silent, DIFF agrees, eval score shown. [Run it yourself](https://chalkring.vercel.app/live).*
+*Closed loop, 2 Jan 2027 (real deployed TrajectDB + Future AGI responses): fix applied, replay silent, DIFF agrees, eval score 1 — passed. [Run it yourself](https://chalkring.vercel.app/live).*
 
 ![Cap violation named, scenario ATQL](docs/proof/cap-atql-2027-01-02.svg)
 
-*Cap scenario: cap-violation named at the exact step, ATQL pattern matched to the failure.*
+*Cap scenario, 2 Jan 2027: ring on step 06, cap-violation named there (cumulative 258 exceeds cap 200); ATQL pattern in the loop panel below.*
 
 ![Chalkring on a phone](docs/proof/phone-home-2027-01-02.svg)
 
