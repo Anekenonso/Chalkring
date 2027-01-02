@@ -49,3 +49,12 @@ test("cap scenario is named cap-violation, not only double-action", async () => 
   const before = verdict(await collect(executeRun(plan, 0)), plan.cap);
   assert.ok(before.findings.some(f => f.rule === "cap-violation"), JSON.stringify(before.findings));
 });
+
+test("eval: documented sync + async shapes parse score/pass", () => {
+  const sync = summariseEval({ result: [{ evaluations: [{ name: "is_factually_consistent", output: 0, reason: "claim unsupported", eval_id: "e9" }] }] }, "x");
+  assert.equal(sync.score, 0); assert.equal(sync.passed, false); assert.equal(sync.evalId, "e9");
+  const asyncR = summariseEval({ result: { eval_status: "completed", result: { value: 1 } } }, "is_factually_consistent");
+  assert.equal(asyncR.score, 1); assert.equal(asyncR.passed, true);
+  const none = summariseEval({ result: [{ evaluations: [{ name: "m", output: null }] }] }, "m");
+  assert.equal(none.score, null); assert.equal(none.passed, null);
+});
